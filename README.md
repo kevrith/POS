@@ -427,7 +427,7 @@ the old version. Bump it when native code or config changed and a rebuild is goi
 out anyway; do **not** bump it for a JavaScript fix you intend to ship with
 `eas update`. To tell two builds apart, read the commit in the app's App Info screen.
 
-All four apps are currently at **1.3.0**.
+All four apps are currently at **1.4.0**.
 
 ---
 

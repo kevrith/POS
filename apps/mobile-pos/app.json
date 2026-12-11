@@ -2,7 +2,7 @@
   "expo": {
     "name": "KASTRA POS",
     "slug": "kastra-pos-cashier",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "kastra-pos",

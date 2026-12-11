@@ -395,9 +395,22 @@ PostgreSQL service), web build, mobile type-check, and Prisma schema validation.
 | Web / Admin | Static Vite build → any CDN (Vercel). Set `VITE_API_URL` only when the API is on a different origin. |
 | Landing | Static HTML. Run `node apps/landing/apply-domains.mjs` at deploy with `KASTRA_WEB_ORIGIN` / `KASTRA_API_ORIGIN` set. |
 | Desktop | `.github/workflows/desktop-release.yml`, or `cd apps/desktop && npm run build`. Build `apps/web` **first** — Tauri bundles `apps/web/dist`. |
-| Mobile | `.github/workflows/mobile-release.yml` — run **Mobile Apps Release** (app: one of the four, or `all`) or push a `mobile-v*` tag. Versions are resolved by `scripts/bump-mobile-version.mjs` and committed; the job builds Android APKs locally on the runner and uploads them as artifacts. |
+| Mobile | `.github/workflows/mobile-release.yml` — run **Mobile Apps Release** (app: one of the four, or `all`) or push a `mobile-v*` tag. Versions are resolved by `scripts/bump-mobile-version.mjs` and committed; the job builds Android APKs locally on the runner and publishes them to `mobile-latest` and, for a versioned release, to its own `mobile-vX.Y.Z` release page. |
 
 ### Mobile versioning
+
+All four apps share one version, numbered like the desktop app: a minor bump for a new
+feature or changed workflow, a patch for fixes only. To release:
+
+```bash
+node scripts/bump-mobile-version.mjs 1.4.0   # then commit and push
+git tag mobile-v1.4.0 && git push origin mobile-v1.4.0
+```
+
+The tag builds all four APKs and keeps them on a release page of their own
+(**KASTRA Mobile v1.4.0**); the website links `mobile-latest`, which always holds the
+newest build. A manual workflow run with the version box empty only refreshes
+`mobile-latest`.
 
 `scripts/bump-mobile-version.mjs <version> [app]` sets **only** `version` in
 `app.json`. `versionCode` and the iOS `buildNumber` are owned by EAS
@@ -410,7 +423,7 @@ the old version. Bump it when native code or config changed and a rebuild is goi
 out anyway; do **not** bump it for a JavaScript fix you intend to ship with
 `eas update`. To tell two builds apart, read the commit in the app's App Info screen.
 
-All four apps are currently at **1.1.0**.
+All four apps are currently at **1.3.0**.
 
 ---
 

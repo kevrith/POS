@@ -7,7 +7,7 @@ function makeItem(overrides: Record<string, any> = {}) {
 
 function makePrisma() {
   return {
-    item: { findMany: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
+    item: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
     category: { findMany: jest.fn().mockResolvedValue([]) },
     inventoryMovement: { aggregate: jest.fn().mockResolvedValue({ _sum: { quantity: 10 } }), groupBy: jest.fn().mockResolvedValue([]) },
     batch: { findMany: jest.fn().mockResolvedValue([]) },

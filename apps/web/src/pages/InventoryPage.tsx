@@ -24,11 +24,13 @@ import {
   Tag,
   Layers,
   Edit2,
+  GitMerge,
 } from 'lucide-react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { api } from '../lib/api';
 import { Button, ErrorState, Menu } from '../components/ui';
 import { useAuthStore } from '../stores/auth';
+import { DuplicatesModal } from '../components/inventory/DuplicatesModal';
 import { barcodeSvg, downloadZPL, printZPLviaUSB } from '../lib/printer';
 import { printHtml } from '../lib/printHtml';
 import { escapeHtml } from '@pos/print-core';
@@ -350,7 +352,8 @@ function AddItemModal({ businessId, storeId, categories, posMode, existingItems 
       setBarcodeError('');
       return;
     }
-    const duplicate = existingItems.find(i => i.barcode && i.barcode === barcode.trim());
+    const code = barcode.trim().toLowerCase();
+    const duplicate = existingItems.find(i => i.barcode && i.barcode.trim().toLowerCase() === code);
     if (duplicate) {
       const errorMsg = `Barcode "${barcode.trim()}" is already used by "${duplicate.name}"`;
       setBarcodeError(errorMsg);
@@ -1172,6 +1175,12 @@ function VariantsModal({ item, businessId, onClose }: VariantsModalProps) {
 // CSV Import Modal
 // ---------------------------------------------------------------------------
 
+interface ImportResult {
+  imported: number;
+  failed: number;
+  results: Array<{ success: boolean; name: string; error?: string }>;
+}
+
 function CsvImportModal({ businessId, storeId, onClose, onSuccess }: {
   businessId: string;
   storeId: string;
@@ -1180,7 +1189,7 @@ function CsvImportModal({ businessId, storeId, onClose, onSuccess }: {
 }) {
   const [csvText, setCsvText] = useState('');
   const [preview, setPreview] = useState<Array<Record<string, string>>>([]);
-  const [result, setResult] = useState<{ imported: number; failed: number } | null>(null);
+  const [result, setResult] = useState<ImportResult | null>(null);
   const [step, setStep] = useState<'upload' | 'preview' | 'done'>('upload');
 
   function parseCsv(text: string): Array<Record<string, string>> {
@@ -1242,7 +1251,7 @@ function CsvImportModal({ businessId, storeId, onClose, onSuccess }: {
         lotNumber: r.lotNumber ?? r.lot_number ?? undefined,
         taxClass: r.taxClass ?? r.tax_class ?? r['Tax Class'] ?? undefined,
       })).filter(r => r.name);
-      return api.post<{ imported: number; failed: number }>('/items/import-csv', { businessId, storeId, rows });
+      return api.post<ImportResult>('/items/import-csv', { businessId, storeId, rows });
     },
     onSuccess: (data) => {
       setResult(data);
@@ -1392,7 +1401,12 @@ Cola 300ml,Drinks,40,35,30,25,9988776655,150,2025-12-31,""`;
               <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
               <p className="text-2xl font-bold text-gray-800">{result.imported} items imported</p>
               {result.failed > 0 && (
-                <p className="text-sm text-red-600 mt-1">{result.failed} rows failed</p>
+                <>
+                  <p className="text-sm text-red-600 mt-1">{result.failed} rows failed</p>
+                  <ul className="mt-3 max-h-40 overflow-y-auto text-left text-xs text-red-700 bg-red-50 rounded-lg p-3 space-y-1">
+                    {result.results.map((r, i) => !r.success && <li key={i}><span className="font-semibold">{r.name}</span>: {r.error}</li>)}
+                  </ul>
+                </>
               )}
               <button onClick={() => { onSuccess(); onClose(); }} className="mt-6 px-6 py-2 bg-green-600 text-white rounded-lg font-medium">
                 Done
@@ -1997,6 +2011,9 @@ function ItemsTab({ businessId, storeId, posMode }: ItemsTabProps) {
   const [adjustItem, setAdjustItem] = useState<InventoryItem | null>(null);
   const [variantItem, setVariantItem] = useState<InventoryItem | null>(null);
   const [showCsvImport, setShowCsvImport] = useState(false);
+  const [showDuplicates, setShowDuplicates] = useState(false);
+  // Merging is a management job: the API refuses everyone else.
+  const canMerge = ['OWNER', 'ADMIN', 'MANAGER'].includes(user?.role ?? '');
   const [showBarcodeModal, setShowBarcodeModal] = useState(false);
   const [demandItem, setDemandItem] = useState<InventoryItem | null>(null);
   const [demandQty, setDemandQty] = useState('1');
@@ -2208,6 +2225,15 @@ function ItemsTab({ businessId, storeId, posMode }: ItemsTabProps) {
           <Printer className="w-4 h-4" />
           Labels
         </button>
+        {canMerge && (
+          <button
+            onClick={() => setShowDuplicates(true)}
+            className="flex items-center gap-1.5 px-3 py-2 border rounded-lg text-sm text-gray-600 hover:bg-gray-50"
+          >
+            <GitMerge className="w-4 h-4" />
+            Find duplicates
+          </button>
+        )}
         <button
           onClick={() => setShowCsvImport(true)}
           className="flex items-center gap-1.5 px-3 py-2 border border-green-300 text-green-700 rounded-lg text-sm font-medium hover:bg-green-50"
@@ -2499,6 +2525,7 @@ function ItemsTab({ businessId, storeId, posMode }: ItemsTabProps) {
       {editItem && <EditItemModal item={editItem} categories={categories} onClose={() => setEditItem(null)} />}
       {adjustItem && <AdjustStockModal item={adjustItem} businessId={businessId} storeId={storeId} onClose={() => setAdjustItem(null)} />}
       {variantItem && <VariantsModal item={variantItem} businessId={businessId} onClose={() => setVariantItem(null)} />}
+      {showDuplicates && <DuplicatesModal businessId={businessId} storeId={storeId} onClose={() => setShowDuplicates(false)} />}
       {showCsvImport && (
         <CsvImportModal
           businessId={businessId}

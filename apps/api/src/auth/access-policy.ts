@@ -174,6 +174,7 @@ export const ACCESS_RULES: readonly AccessRule[] = [
   r('PATCH', '/items/:id/86', [...FLOOR, 'KITCHEN']),
   r('POST', '/items/gs1-decode', FLOOR),
   r('POST', '/items/check-expiry', FLOOR),
+  r('GET', '/items/duplicates', MGMT),
   r(WRITE, '/items/**', MGMT),
   // A pharmacist receives deliveries and sends stock back to suppliers; ordering, approving, invoices and credit are not theirs.
   r('GET', '/suppliers', [...FIN, 'PHARMACIST']),

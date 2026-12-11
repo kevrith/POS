@@ -51,6 +51,8 @@ const ROLE_COLORS: Record<string, string> = {
 };
 
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'DEL'] as const;
+const PIN_MIN = 4;
+const PIN_MAX = 6;
 
 function initials(name: string) {
   return name.split(' ').slice(0, 2).map(w => w[0]?.toUpperCase() ?? '').join('');
@@ -196,10 +198,11 @@ export default function LoginScreen() {
   function handleDigit(digit: typeof DIGITS[number]) {
     if (digit === 'DEL') { setPin(p => p.slice(0, -1)); return; }
     if (!digit) return;
-    if (pin.length >= 6) return;
+    if (pin.length >= PIN_MAX) return;
     const next = pin + digit;
     setPin(next);
-    if (next.length >= 4) void submitPin(next);
+    // A PIN is 4 to 6 digits, so only the sixth can be known to be the last. Shorter ones are sent with "Sign in".
+    if (next.length === PIN_MAX) void submitPin(next);
   }
 
   async function handleEmailLogin() {
@@ -462,6 +465,15 @@ export default function LoginScreen() {
               </TouchableOpacity>
             ))}
           </View>
+
+          <TouchableOpacity
+            style={[s.btn, { alignSelf: 'center', width: 264, justifyContent: 'center', alignItems: 'center' }, (pin.length < PIN_MIN || pinLoading) && { opacity: 0.4 }]}
+            onPress={() => void submitPin(pin)}
+            disabled={pin.length < PIN_MIN || pinLoading}
+            accessibilityRole="button"
+          >
+            <Text style={s.btnText}>Sign in</Text>
+          </TouchableOpacity>
         </ScrollView>
       </SafeAreaView>
     );

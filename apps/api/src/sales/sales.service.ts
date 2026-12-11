@@ -23,6 +23,7 @@ import { assertStockAvailable, blocksOversell, sellsInFractions, type StockLine 
 import { ROOM_CHARGE_FOLIO_TYPE } from '../common/folio';
 import { CLINICAL_APPROVER_ROLES, CLINICAL_SELF_APPROVE } from '../prescriptions/clinical-roles';
 import { assertRestrictedAllowed, loadRestricted, restrictedItems, type RestrictedApproval, type RestrictedItem } from './restricted-sale';
+import { redirectMerged } from '../items/merged-items';
 
 /** How a customer may settle a credit sale. */
 const CREDIT_SETTLEMENT_METHODS = ['CASH', 'MPESA', 'CARD', 'BANK'] as const;
@@ -255,6 +256,9 @@ export class SalesService {
     if (!store || store.businessId !== businessId) {
       throw new BadRequestException('Invalid store');
     }
+
+    // A till that has not refreshed may still name an item that has since been merged into another.
+    if (!dto.orderId) dto = { ...dto, items: await redirectMerged(this.prisma, businessId, dto.items) };
 
     // FREE tier: count transactions this calendar month
     let monthlyTxCount: number | null = null;
@@ -1236,6 +1240,7 @@ export class SalesService {
 
     // A line keeps the catalogue item it was quoted from (when it names one of this business's), so converting the quotation
     // takes the stock and can apply the prescription-only rule. It used to be dropped, so a converted quotation never moved stock.
+    dto = { ...dto, items: await redirectMerged(this.prisma, dto.businessId, dto.items) };
     const wanted = [...new Set(dto.items.map((i) => i.itemId).filter((x): x is string => typeof x === 'string' && x !== ''))];
     const known = new Set((wanted.length ? await this.prisma.item.findMany({ where: { businessId: dto.businessId, id: { in: wanted } }, select: { id: true } }) : []).map((i) => i.id));
 

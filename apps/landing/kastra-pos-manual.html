@@ -463,7 +463,7 @@ p,li,td,th,h1,h2,h3,h4,code{overflow-wrap:break-word;word-wrap:break-word}
       <span class="badge">User Guide</span>
       <h1>KASTRA POS</h1>
       <div class="sub">For owners, managers and shop-floor staff</div>
-      <div class="meta">Last updated 12 November 2026</div>
+      <div class="meta">Last updated 11 December 2026</div>
     </div>
 
 <h1 id="kastra-pos-user-guide">KASTRA POS — User Guide</h1>
@@ -588,12 +588,15 @@ refreshing. This is the secure option for anything involving money,
 staff or settings.</p>
 <p><strong>PIN</strong> — for the shop floor. Four to six digits, and
 the session lasts <strong>12 hours</strong>, so a cashier is not
-retyping a password all shift. Tap your name, enter your PIN. Every
-person needs their <strong>own</strong> PIN: KASTRA refuses to save a
-PIN that a colleague already uses, because a PIN is how it knows who
-rang up a sale or approved a void. If two staff already share one from
-before, they can still sign in by tapping their name first; a manager
-override will ask the owner to give each manager a different PIN.</p>
+retyping a password all shift. Tap your name, enter your PIN: a
+six-digit PIN signs in on the sixth digit, and a four or five digit one
+when you tap <strong>Sign in</strong> (or <strong>Unlock</strong>, or
+press Enter on a keyboard). Every person needs their
+<strong>own</strong> PIN: KASTRA refuses to save a PIN that a colleague
+already uses, because a PIN is how it knows who rang up a sale or
+approved a void. If two staff already share one from before, they can
+still sign in by tapping their name first; a manager override will ask
+the owner to give each manager a different PIN.</p>
 <p>Owners may also enable:</p>
 <ul>
 <li><strong>Google sign-in</strong></li>
@@ -1680,6 +1683,35 @@ answer <em>“where did those twelve go?”</em>.</p>
 Items can have <strong>variants</strong> (size, colour, weight) and be
 sold as <strong>bundles</strong> or made from a
 <strong>recipe</strong>.</p>
+<p><strong>No duplicates</strong> — a store cannot have two items with
+the same name, whatever the capitals or spacing (<code>Milk 500ml</code>
+and <code>MILK  500ml</code> are one item). A barcode belongs to one
+item, variant or pack size across the whole business. A CSV import skips
+the rows that clash and lists why.</p>
+<p><strong>Merging duplicates made earlier</strong> — an owner or
+manager opens <strong>Inventory</strong> and taps <strong>Find
+duplicates</strong>. It lists items in a store that share a name or a
+barcode. Choose the copy to keep, tap <strong>Review merge</strong>,
+check what differs, and confirm.</p>
+<ul>
+<li>The kept item’s price and details stay. If the two have different
+barcodes, you pick one.</li>
+<li>Sales history, stock records, lots, serial numbers and recipe or
+bundle links move to the kept item. Past receipts do not change.</li>
+<li><strong>Stock on the shelf</strong> starts as the two figures added
+together. If the same goods were entered twice that counts them twice,
+so type what is really on the shelf. A box you do not change keeps the
+sum, including anything sold or received while you were checking.</li>
+<li>Promotions and open prescriptions that named the removed copy now
+name the kept one.</li>
+<li>A merge is refused while either item is on an unfinished stocktake,
+if only one tracks stock, if they are sold in different units, if one is
+part of the other’s recipe or bundle, if it would drop a prescription or
+controlled-medicine rule, or if the copy being removed keeps stock by
+lot and the kept one does not. The screen says which.</li>
+<li><strong>There is no undo.</strong> If you are not sure two entries
+are the same product, rename one instead of merging.</li>
+</ul>
 <p><strong>Receiving stock</strong> — raise a purchase order, then
 receive against it (a GRN). What you actually received is recorded, so
 short deliveries show up in the <strong>GRN Discrepancy</strong> report

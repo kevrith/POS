@@ -1,11 +1,14 @@
 import {
   Controller, Get, Post, Patch, Delete,
-  Body, Param, Query, UseGuards, HttpCode,
+  Body, Param, Query, UseGuards, HttpCode, Req,
 } from '@nestjs/common';
 import { ItemsService } from './items.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantGuard } from '../auth/tenant.guard';
 import { ItemType } from '@pos/shared';
+import type { AuthUser } from '../auth/auth.service';
+import type { Request } from 'express';
+import { ItemMergeService, type MergeRequest } from './item-merge.service';
 
 interface CreateVariantDto {
   name: string;
@@ -45,7 +48,7 @@ interface CreateItemDto {
 @UseGuards(JwtAuthGuard, TenantGuard)
 @Controller('items')
 export class ItemsController {
-  constructor(private items: ItemsService) {}
+  constructor(private items: ItemsService, private merging: ItemMergeService) {}
 
   // ── Static GET routes MUST come before @Get(':id') ──────────────────────────
 
@@ -89,6 +92,21 @@ export class ItemsController {
     @Query('storeId') storeId: string,
   ) {
     return this.items.getLowStock(businessId, storeId);
+  }
+
+  @Get('duplicates')
+  findDuplicates(@Query('businessId') businessId: string, @Query('storeId') storeId?: string) {
+    return this.merging.findDuplicates(businessId, storeId);
+  }
+
+  @Post('merge/preview')
+  previewMerge(@Query('businessId') businessId: string, @Body() body: { keepId: string; removeId: string }) {
+    return this.merging.preview(businessId, body.keepId, body.removeId);
+  }
+
+  @Post('merge')
+  merge(@Query('businessId') businessId: string, @Req() req: Request & { user: AuthUser }, @Body() body: MergeRequest) {
+    return this.merging.merge(businessId, req.user.id, body);
   }
 
   // ── Parameterised routes AFTER static routes ─────────────────────────────────

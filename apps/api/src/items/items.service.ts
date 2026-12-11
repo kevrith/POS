@@ -5,6 +5,7 @@ import { InventoryService } from '../inventory/inventory.service';
 import { ItemType, InventoryMovementType, normalizeStation, isTaxClass, parseTaxClass, TAX_CLASSES, type TaxClass } from '@pos/shared';
 import { v4 as uuidv4 } from 'uuid';
 import { cleanMedicine, type MedicineDto } from './item-medicine';
+import { cleanBarcode, cleanName, nameKey, sameBarcode } from './item-identity';
 
 interface CreateItemDto extends MedicineDto {
   name: string;
@@ -204,6 +205,54 @@ export class ItemsService {
     return item;
   }
 
+  // ─── One item per name, one holder per barcode ──────────────────────────────
+
+  /** Live items of one store by name key. Each store has its own catalogue, so a name may repeat across stores. */
+  private async namesInStore(businessId: string, storeId: string, exceptId?: string): Promise<Map<string, string>> {
+    const rows = await this.prisma.item.findMany({
+      where: { businessId, storeId, deletedAt: null, ...(exceptId && { id: { not: exceptId } }) },
+      select: { name: true },
+    });
+    return new Map(rows.map((r) => [nameKey(r.name), r.name]));
+  }
+
+  private assertNameFree(taken: Map<string, string>, name: string): void {
+    if (!name) throw new BadRequestException('Item name is required');
+    const holder = taken.get(nameKey(name));
+    if (holder !== undefined) throw new BadRequestException(`An item named "${holder}" already exists`);
+  }
+
+  /**
+   * A scan must find one thing, so a barcode is held by one item, variant or pack size in the whole business.
+   * The database narrows with `contains` and the exact comparison is done here, which also catches older rows
+   * saved with stray spaces.
+   */
+  private async assertBarcodeFree(businessId: string, barcode: string, except: { itemId?: string; variantId?: string; uomId?: string } = {}): Promise<void> {
+    const match = { contains: barcode, mode: 'insensitive' as const };
+    const taken = (holder: string) => new BadRequestException(`Barcode "${barcode}" is already used by ${holder}`);
+
+    const items = await this.prisma.item.findMany({
+      where: { businessId, deletedAt: null, barcode: match, ...(except.itemId && { id: { not: except.itemId } }) },
+      select: { id: true, name: true, barcode: true },
+    });
+    const item = items.find((i) => sameBarcode(i.barcode, barcode));
+    if (item) throw taken(`item: ${item.name} (ID: ${item.id})`);
+
+    const uoms = await this.prisma.itemUOM.findMany({
+      where: { barcode: match, item: { businessId, deletedAt: null }, ...(except.uomId && { id: { not: except.uomId } }) },
+      include: { item: { select: { name: true } } },
+    });
+    const uom = uoms.find((u) => sameBarcode(u.barcode, barcode));
+    if (uom) throw taken(`UOM "${uom.unitName}" of item: ${uom.item.name}`);
+
+    const variants = await this.prisma.itemVariant.findMany({
+      where: { barcode: match, item: { businessId, deletedAt: null }, ...(except.variantId && { id: { not: except.variantId } }) },
+      include: { item: { select: { name: true } } },
+    });
+    const variant = variants.find((v) => sameBarcode(v.barcode, barcode));
+    if (variant) throw taken(`variant "${variant.name}" of item: ${variant.item.name}`);
+  }
+
   // ─── Category CRUD ──────────────────────────────────────────────────────────
 
   async getCategories(businessId: string) {
@@ -281,49 +330,8 @@ export class ItemsService {
     if (!item) throw new NotFoundException('Item not found');
     if (dto.conversionFactor <= 0) throw new BadRequestException('Conversion factor must be > 0');
 
-    // Check for duplicate barcode if provided
-    if (dto.barcode?.trim()) {
-      // Check against other items
-      const existingItem = await this.prisma.item.findFirst({
-        where: {
-          businessId,
-          barcode: dto.barcode.trim(),
-          deletedAt: null,
-        },
-        select: { id: true, name: true, barcode: true },
-      });
-      if (existingItem) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by item: ${existingItem.name} (ID: ${existingItem.id})`
-        );
-      }
-
-      // Check against other UOMs
-      const existingUOM = await this.prisma.itemUOM.findFirst({
-        where: {
-          barcode: dto.barcode.trim(),
-        },
-        include: { item: { select: { name: true, businessId: true } } },
-      });
-      if (existingUOM && existingUOM.item.businessId === businessId) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by UOM "${existingUOM.unitName}" of item: ${existingUOM.item.name}`
-        );
-      }
-
-      // Check against variants
-      const existingVariant = await this.prisma.itemVariant.findFirst({
-        where: {
-          barcode: dto.barcode.trim(),
-        },
-        include: { item: { select: { name: true, businessId: true } } },
-      });
-      if (existingVariant && existingVariant.item.businessId === businessId) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by variant "${existingVariant.name}" of item: ${existingVariant.item.name}`
-        );
-      }
-    }
+    const barcode = cleanBarcode(dto.barcode);
+    if (barcode) await this.assertBarcodeFree(businessId, barcode);
 
     // If setting as base unit, clear previous base unit
     if (dto.isBaseUnit) {
@@ -338,7 +346,7 @@ export class ItemsService {
         conversionFactor: dto.conversionFactor,
         isBaseUnit: dto.isBaseUnit ?? dto.conversionFactor === 1,
         priceCents: dto.priceCents ?? null,
-        barcode: dto.barcode ?? null,
+        barcode: barcode || null,
       },
     });
   }
@@ -349,50 +357,9 @@ export class ItemsService {
     const uom = await this.prisma.itemUOM.findFirst({ where: { id: uomId, itemId } });
     if (!uom) throw new NotFoundException('UOM not found');
 
-    // Check for duplicate barcode if being updated
-    if (dto.barcode !== undefined && dto.barcode?.trim()) {
-      // Check against other items
-      const existingItem = await this.prisma.item.findFirst({
-        where: {
-          businessId,
-          barcode: dto.barcode.trim(),
-          deletedAt: null,
-        },
-        select: { id: true, name: true, barcode: true },
-      });
-      if (existingItem) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by item: ${existingItem.name} (ID: ${existingItem.id})`
-        );
-      }
-
-      // Check against other UOMs
-      const existingUOM = await this.prisma.itemUOM.findFirst({
-        where: {
-          barcode: dto.barcode.trim(),
-          id: { not: uomId }, // Exclude current UOM
-        },
-        include: { item: { select: { name: true, businessId: true } } },
-      });
-      if (existingUOM && existingUOM.item.businessId === businessId) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by UOM "${existingUOM.unitName}" of item: ${existingUOM.item.name}`
-        );
-      }
-
-      // Check against variants
-      const existingVariant = await this.prisma.itemVariant.findFirst({
-        where: {
-          barcode: dto.barcode.trim(),
-        },
-        include: { item: { select: { name: true, businessId: true } } },
-      });
-      if (existingVariant && existingVariant.item.businessId === businessId) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by variant "${existingVariant.name}" of item: ${existingVariant.item.name}`
-        );
-      }
-    }
+    // An unchanged barcode is not re-checked, so an older duplicate can still be edited.
+    const barcode = cleanBarcode(dto.barcode);
+    if (barcode && !sameBarcode(barcode, uom.barcode)) await this.assertBarcodeFree(businessId, barcode, { uomId });
 
     if (dto.isBaseUnit) {
       await this.prisma.itemUOM.updateMany({ where: { itemId, id: { not: uomId } }, data: { isBaseUnit: false } });
@@ -405,7 +372,7 @@ export class ItemsService {
         ...(dto.conversionFactor !== undefined && { conversionFactor: dto.conversionFactor }),
         ...(dto.isBaseUnit !== undefined && { isBaseUnit: dto.isBaseUnit }),
         ...(dto.priceCents !== undefined && { priceCents: dto.priceCents }),
-        ...(dto.barcode !== undefined && { barcode: dto.barcode }),
+        ...(dto.barcode !== undefined && { barcode: barcode || null }),
       },
     });
   }
@@ -422,22 +389,8 @@ export class ItemsService {
   // ─── Item CRUD ──────────────────────────────────────────────────────────────
 
   async create(dto: CreateItemDto) {
-    // Check for duplicate barcode
-    if (dto.barcode?.trim()) {
-      const existing = await this.prisma.item.findFirst({
-        where: {
-          businessId: dto.businessId,
-          barcode: dto.barcode.trim(),
-          deletedAt: null,
-        },
-        select: { id: true, name: true, barcode: true },
-      });
-      if (existing) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by item: ${existing.name} (ID: ${existing.id})`
-        );
-      }
-    }
+    const barcode = cleanBarcode(dto.barcode);
+    if (barcode) await this.assertBarcodeFree(dto.businessId, barcode);
 
     // Resolve storeId — owners have no storeId in JWT, fall back to first store
     let storeId = dto.storeId;
@@ -451,6 +404,9 @@ export class ItemsService {
       storeId = store.id;
     }
 
+    const name = cleanName(dto.name);
+    this.assertNameFree(await this.namesInStore(dto.businessId, storeId), name);
+
     // Resolve categoryId from name if needed
     let resolvedCategoryId = dto.categoryId ?? null;
     if (!resolvedCategoryId && dto.categoryName?.trim()) {
@@ -461,9 +417,9 @@ export class ItemsService {
     const item = await this.prisma.item.create({
       data: {
         offlineId: uuidv4(),
-        name: dto.name,
+        name,
         type: dto.type,
-        barcode: dto.barcode,
+        barcode: dto.barcode === undefined ? undefined : barcode || null,
         category: dto.categoryName?.trim() || null,
         categoryId: resolvedCategoryId,
         retailPriceCents: dto.retailPriceCents,
@@ -506,22 +462,13 @@ export class ItemsService {
     const item = await this.prisma.item.findFirst({ where: { id, businessId, deletedAt: null } });
     if (!item) throw new NotFoundException('Item not found');
 
-    // Check for duplicate barcode if barcode is being updated
-    if (dto.barcode !== undefined && dto.barcode?.trim()) {
-      const existing = await this.prisma.item.findFirst({
-        where: {
-          businessId,
-          barcode: dto.barcode.trim(),
-          deletedAt: null,
-          id: { not: id }, // Exclude current item
-        },
-        select: { id: true, name: true, barcode: true },
-      });
-      if (existing) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by item: ${existing.name} (ID: ${existing.id})`
-        );
-      }
+    // An unchanged name or barcode is not re-checked, so an older duplicate can still be edited.
+    const barcode = cleanBarcode(dto.barcode);
+    if (barcode && !sameBarcode(barcode, item.barcode)) await this.assertBarcodeFree(businessId, barcode, { itemId: id });
+
+    const name = dto.name === undefined ? undefined : cleanName(dto.name);
+    if (name !== undefined && nameKey(name) !== nameKey(item.name)) {
+      this.assertNameFree(await this.namesInStore(businessId, item.storeId, id), name);
     }
 
     // Resolve categoryId from name if needed
@@ -538,8 +485,8 @@ export class ItemsService {
     return this.prisma.item.update({
       where: { id },
       data: {
-        name: dto.name,
-        barcode: dto.barcode,
+        name,
+        barcode: dto.barcode === undefined ? undefined : barcode || null,
         category: dto.categoryName?.trim() ?? undefined,
         ...(resolvedCategoryId !== undefined && { categoryId: resolvedCategoryId }),
         retailPriceCents: dto.retailPriceCents,
@@ -625,56 +572,15 @@ export class ItemsService {
     const item = await this.prisma.item.findFirst({ where: { id: itemId, businessId, deletedAt: null } });
     if (!item) throw new NotFoundException('Item not found');
 
-    // Check for duplicate barcode if provided
-    if (dto.barcode?.trim()) {
-      // Check against other items
-      const existingItem = await this.prisma.item.findFirst({
-        where: {
-          businessId,
-          barcode: dto.barcode.trim(),
-          deletedAt: null,
-        },
-        select: { id: true, name: true, barcode: true },
-      });
-      if (existingItem) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by item: ${existingItem.name} (ID: ${existingItem.id})`
-        );
-      }
-
-      // Check against other UOMs
-      const existingUOM = await this.prisma.itemUOM.findFirst({
-        where: {
-          barcode: dto.barcode.trim(),
-        },
-        include: { item: { select: { name: true, businessId: true } } },
-      });
-      if (existingUOM && existingUOM.item.businessId === businessId) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by UOM "${existingUOM.unitName}" of item: ${existingUOM.item.name}`
-        );
-      }
-
-      // Check against other variants
-      const existingVariant = await this.prisma.itemVariant.findFirst({
-        where: {
-          barcode: dto.barcode.trim(),
-        },
-        include: { item: { select: { name: true, businessId: true } } },
-      });
-      if (existingVariant && existingVariant.item.businessId === businessId) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by variant "${existingVariant.name}" of item: ${existingVariant.item.name}`
-        );
-      }
-    }
+    const barcode = cleanBarcode(dto.barcode);
+    if (barcode) await this.assertBarcodeFree(businessId, barcode);
 
     return this.prisma.itemVariant.create({
       data: {
         itemId,
         name: dto.name,
         sku: dto.sku,
-        barcode: dto.barcode,
+        barcode: barcode || null,
         retailPriceCents: dto.retailPriceCents,
         wholesalePriceCents: dto.wholesalePriceCents,
         vipPriceCents: dto.vipPriceCents,
@@ -690,57 +596,16 @@ export class ItemsService {
     const variant = await this.prisma.itemVariant.findFirst({ where: { id: variantId, itemId } });
     if (!variant) throw new NotFoundException('Variant not found');
 
-    // Check for duplicate barcode if being updated
-    if (dto.barcode !== undefined && dto.barcode?.trim()) {
-      // Check against other items
-      const existingItem = await this.prisma.item.findFirst({
-        where: {
-          businessId,
-          barcode: dto.barcode.trim(),
-          deletedAt: null,
-        },
-        select: { id: true, name: true, barcode: true },
-      });
-      if (existingItem) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by item: ${existingItem.name} (ID: ${existingItem.id})`
-        );
-      }
-
-      // Check against other UOMs
-      const existingUOM = await this.prisma.itemUOM.findFirst({
-        where: {
-          barcode: dto.barcode.trim(),
-        },
-        include: { item: { select: { name: true, businessId: true } } },
-      });
-      if (existingUOM && existingUOM.item.businessId === businessId) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by UOM "${existingUOM.unitName}" of item: ${existingUOM.item.name}`
-        );
-      }
-
-      // Check against other variants
-      const existingVariant = await this.prisma.itemVariant.findFirst({
-        where: {
-          barcode: dto.barcode.trim(),
-          id: { not: variantId }, // Exclude current variant
-        },
-        include: { item: { select: { name: true, businessId: true } } },
-      });
-      if (existingVariant && existingVariant.item.businessId === businessId) {
-        throw new BadRequestException(
-          `Barcode "${dto.barcode.trim()}" is already used by variant "${existingVariant.name}" of item: ${existingVariant.item.name}`
-        );
-      }
-    }
+    // An unchanged barcode is not re-checked, so an older duplicate can still be edited.
+    const barcode = cleanBarcode(dto.barcode);
+    if (barcode && !sameBarcode(barcode, variant.barcode)) await this.assertBarcodeFree(businessId, barcode, { variantId });
 
     return this.prisma.itemVariant.update({
       where: { id: variantId },
       data: {
         ...(dto.name !== undefined && { name: dto.name }),
         ...(dto.sku !== undefined && { sku: dto.sku }),
-        ...(dto.barcode !== undefined && { barcode: dto.barcode }),
+        ...(dto.barcode !== undefined && { barcode: barcode || null }),
         ...(dto.retailPriceCents !== undefined && { retailPriceCents: dto.retailPriceCents }),
         ...(dto.wholesalePriceCents !== undefined && { wholesalePriceCents: dto.wholesalePriceCents }),
         ...(dto.vipPriceCents !== undefined && { vipPriceCents: dto.vipPriceCents }),
@@ -797,24 +662,13 @@ export class ItemsService {
   }>) {
     if (!Array.isArray(rows)) throw new BadRequestException('rows must be an array');
     const results: Array<{ success: boolean; name: string; id?: string; error?: string }> = [];
+    const names = await this.namesInStore(businessId, storeId);
     for (const row of rows) {
       try {
-        // Check for duplicate barcode if provided
-        if (row.barcode?.trim()) {
-          const existing = await this.prisma.item.findFirst({
-            where: {
-              businessId,
-              barcode: row.barcode.trim(),
-              deletedAt: null,
-            },
-            select: { id: true, name: true, barcode: true },
-          });
-          if (existing) {
-            throw new Error(
-              `Barcode "${row.barcode.trim()}" is already used by item: ${existing.name} (ID: ${existing.id})`
-            );
-          }
-        }
+        const name = cleanName(row.name);
+        this.assertNameFree(names, name);
+        const barcode = cleanBarcode(row.barcode);
+        if (barcode) await this.assertBarcodeFree(businessId, barcode);
 
         const csvClass = parseTaxClass(row.taxClass);
         if (csvClass === null) throw new Error(`Tax class "${row.taxClass}" is not one of A/exempt, B/standard, C/zero-rated, D/non-VAT`);
@@ -824,7 +678,7 @@ export class ItemsService {
             offlineId: uuidv4(),
             businessId,
             storeId,
-            name: row.name,
+            name,
             taxClass: csvClass ?? 'B',
             vatApplicable: (csvClass ?? 'B') === 'B',
             category: row.category,
@@ -832,11 +686,12 @@ export class ItemsService {
             wholesalePriceCents: row.wholesalePrice ? Math.round(row.wholesalePrice * 100) : undefined,
             vipPriceCents: row.vipPrice ? Math.round(row.vipPrice * 100) : undefined,
             costPriceCents: row.costPrice ? Math.round(row.costPrice * 100) : undefined,
-            barcode: row.barcode || undefined,
+            barcode: barcode || undefined,
             type: 'PRODUCT',
             trackStock: true,
           },
         });
+        names.set(nameKey(name), name);
         // If initial stock provided, create movement
         if (row.currentStock && row.currentStock > 0) {
           await this.prisma.inventoryMovement.create({

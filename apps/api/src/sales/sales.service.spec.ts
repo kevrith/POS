@@ -36,6 +36,7 @@ function makePrisma() {
   return {
     store: { findUnique: jest.fn(), update: jest.fn() },
     item: { findMany: jest.fn() },
+    auditLog: { findMany: jest.fn().mockResolvedValue([]) },
     sale: { create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn(), count: jest.fn() },
     inventoryMovement: { create: jest.fn() },
     order: { update: jest.fn() },
@@ -331,6 +332,38 @@ describe('SalesService.createSale', () => {
 
     // 2 × KES 400 (wholesale) = KES 800 = 80,000 cents
     expect(capturedSaleData.subtotalCents).toBe(80000);
+  });
+});
+
+describe('SalesService.createSale from a till that has not refreshed', () => {
+  it('records a merged-away item against the one that was kept', async () => {
+    const deps = makeDeps();
+    const store = makeStore({ business: { taxType: 'VAT', serviceChargeRate: 0, negativePolicyDefault: 'ALLOW' } });
+    deps.prisma.store.findUnique.mockResolvedValue(store);
+    deps.prisma.auditLog.findMany.mockImplementation(async ({ where }: any) =>
+      (where.entityId.in.includes('item-old') ? [{ entityId: 'item-old', after: JSON.stringify({ mergedInto: 'item-001' }) }] : []));
+    deps.prisma.item.findMany.mockResolvedValue([makeItem({ retailPriceCents: 50000 })]);
+    const svc = makeService(deps as any);
+
+    let captured: any;
+    deps.prisma.$transaction.mockImplementation(async (fn: any) => {
+      deps.prisma.store.update.mockResolvedValue({ ...store, receiptSequence: 1 });
+      deps.prisma.sale.create.mockImplementation(async ({ data }: any) => {
+        captured = data;
+        return { id: 'sale-001', receiptNumber: 'NRB01-2026-0000001', totalCents: data.totalCents, items: [], payments: [] };
+      });
+      deps.prisma.inventoryMovement.create.mockResolvedValue({});
+      return fn(deps.prisma);
+    });
+
+    await (svc as any).createSale('biz-001', {
+      ...BASE_DTO,
+      items: [{ itemId: 'item-old', quantity: 1 }, { itemId: 'item-001', quantity: 2 }],
+      payments: [{ method: 'CASH', amountCents: 150000 }],
+      serviceChargeCents: 0,
+    });
+
+    expect(captured.items.create.map((l: any) => l.itemId)).toEqual(['item-001', 'item-001']);
   });
 });
 

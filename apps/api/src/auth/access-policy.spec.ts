@@ -335,3 +335,16 @@ describe('routes the web screens call', () => {
     expect(can('WAITER', 'POST', '/hospitality/orders/o1/items/remove')).toBe(true);
   });
 });
+
+describe('merging duplicate items is a management job', () => {
+  it.each(['CASHIER', 'PHARMACIST', 'SALES_AGENT', 'DOCTOR'])('refuses %s', (role) => {
+    expect(can(role, 'GET', '/items/duplicates')).toBe(false);
+    expect(can(role, 'POST', '/items/merge')).toBe(false);
+  });
+
+  it.each(['OWNER', 'ADMIN', 'MANAGER'])('allows %s', (role) => {
+    expect(can(role, 'GET', '/items/duplicates')).toBe(true);
+    expect(can(role, 'POST', '/items/merge')).toBe(true);
+    expect(can(role, 'POST', '/items/merge/preview')).toBe(true);
+  });
+});

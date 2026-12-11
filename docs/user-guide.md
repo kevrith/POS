@@ -102,7 +102,9 @@ inactivity before it needs refreshing. This is the secure option for anything
 involving money, staff or settings.
 
 **PIN** — for the shop floor. Four to six digits, and the session lasts **12 hours**,
-so a cashier is not retyping a password all shift. Tap your name, enter your PIN.
+so a cashier is not retyping a password all shift. Tap your name, enter your PIN: a
+six-digit PIN signs in on the sixth digit, and a four or five digit one when you tap
+**Sign in** (or **Unlock**, or press Enter on a keyboard).
 Every person needs their **own** PIN: KASTRA refuses to save a PIN that a colleague
 already uses, because a PIN is how it knows who rang up a sale or approved a void. If
 two staff already share one from before, they can still sign in by tapping their name
@@ -643,6 +645,29 @@ write-off. That is why you can always answer *"where did those twelve go?"*.
 **Adding items** — one at a time in **Inventory**, or in bulk by **CSV import**.
 Items can have **variants** (size, colour, weight) and be sold as **bundles** or made
 from a **recipe**.
+
+**No duplicates** — a store cannot have two items with the same name, whatever the
+capitals or spacing (`Milk 500ml` and `MILK  500ml` are one item). A barcode belongs
+to one item, variant or pack size across the whole business. A CSV import skips the
+rows that clash and lists why.
+
+**Merging duplicates made earlier** — an owner or manager opens **Inventory** and taps
+**Find duplicates**. It lists items in a store that share a name or a barcode. Choose
+the copy to keep, tap **Review merge**, check what differs, and confirm.
+
+- The kept item's price and details stay. If the two have different barcodes, you pick one.
+- Sales history, stock records, lots, serial numbers and recipe or bundle links move to
+  the kept item. Past receipts do not change.
+- **Stock on the shelf** starts as the two figures added together. If the same goods were
+  entered twice that counts them twice, so type what is really on the shelf. A box you do
+  not change keeps the sum, including anything sold or received while you were checking.
+- Promotions and open prescriptions that named the removed copy now name the kept one.
+- A merge is refused while either item is on an unfinished stocktake, if only one tracks
+  stock, if they are sold in different units, if one is part of the other's recipe or
+  bundle, if it would drop a prescription or controlled-medicine rule, or if the copy being
+  removed keeps stock by lot and the kept one does not. The screen says which.
+- **There is no undo.** If you are not sure two entries are the same product, rename one
+  instead of merging.
 
 **Receiving stock** — raise a purchase order, then receive against it (a GRN). What
 you actually received is recorded, so short deliveries show up in the **GRN

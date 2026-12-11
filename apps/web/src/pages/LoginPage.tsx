@@ -23,6 +23,9 @@ const PLAN_LABELS: Record<string, { label: string; color: string; price: string 
 type LoginMode = 'email' | 'pin' | 'register';
 type PinStep = 'business' | 'staff' | 'pad';
 
+const PIN_MIN = 4;
+const PIN_MAX = 6;
+
 const PIN_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'clear', 0, 'del'] as const;
 
 interface StaffMember {
@@ -332,16 +335,19 @@ export default function LoginPage() {
         handlePinPad('del');
       } else if (e.key === 'Escape' || e.key === 'Delete') {
         handlePinPad('clear');
+      } else if (e.key === 'Enter' && pin.length >= PIN_MIN) {
+        e.preventDefault(); // otherwise Enter also presses whichever pad key still has the focus
+        void handlePinLogin();
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, pinStep, pin]);
+  }, [mode, pinStep, pin, loading]);
 
   async function handlePinLogin(pinValue?: string) {
     const p = pinValue ?? pin;
-    if (p.length < 4 || !selectedUser) return;
+    if (p.length < PIN_MIN || !selectedUser || loading) return;
     setError('');
     setPinError('');
     setLoading(true);
@@ -360,10 +366,11 @@ export default function LoginPage() {
       setPin('');
     } else if (key === 'del') {
       setPin((p) => p.slice(0, -1));
-    } else if (typeof key === 'number' && pin.length < 6) {
+    } else if (typeof key === 'number' && pin.length < PIN_MAX) {
       const next = pin + key.toString();
       setPin(next);
-      if (next.length >= 4) {
+      // A PIN is 4 to 6 digits, so only the sixth can be known to be the last. Shorter ones are sent with "Sign in".
+      if (next.length === PIN_MAX) {
         // Pass next directly to avoid stale-closure issue with `pin` state
         setTimeout(() => void handlePinLogin(next), 120);
       }
@@ -1100,6 +1107,15 @@ export default function LoginPage() {
                       </button>
                     ))}
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void handlePinLogin()}
+                    disabled={pin.length < PIN_MIN || loading}
+                    className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm disabled:opacity-40 transition-colors"
+                  >
+                    Sign in
+                  </button>
 
                   {loading && (
                     <div className="flex items-center justify-center gap-2 text-sm text-blue-600">

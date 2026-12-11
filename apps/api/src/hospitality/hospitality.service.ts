@@ -29,6 +29,7 @@ import { ROOM_CHARGE_FOLIO_TYPE, mergeByMethod, splitTenders } from '../common/f
 import { knownDepositMethod, refundMethodFor } from '../sales/deposit-register';
 import { computeLevies, parseStoredLevies, type HotelLevy, type LevyAmount } from '../common/hotel-levies';
 import { nairobiDay, nairobiDayEnd, nairobiDayStart, nairobiDaysBetween } from '../common/dates';
+import { redirectMerged } from '../items/merged-items';
 
 const DAY_MS = 86_400_000;
 /** How a guest may settle their folio at check-out. */
@@ -205,6 +206,7 @@ export class HospitalityService {
       seatNumber?: number;
     }>,
   ) {
+    items = await redirectMerged(this.prisma, businessId, items);
     const ids = [...new Set(items.map((i) => i?.itemId).filter((id): id is string => typeof id === 'string'))];
     const menu = ids.length === 0 ? [] : await this.prisma.item.findMany({
       where: { id: { in: ids }, businessId, deletedAt: null, isActive: true },

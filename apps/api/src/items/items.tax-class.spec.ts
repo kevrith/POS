@@ -4,6 +4,7 @@ import { ItemsService } from './items.service';
 function setup() {
   const prisma: any = {
     item: {
+      findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn().mockResolvedValue({ id: 'i1', businessId: 'biz-1', name: 'Flour', barcode: null }),
       create: jest.fn().mockImplementation(async ({ data }: any) => ({ id: 'new', ...data })),
       update: jest.fn().mockImplementation(async ({ data }: any) => ({ id: 'i1', ...data })),

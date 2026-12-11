@@ -101,7 +101,7 @@ describe('older quotation lines that kept only a name', () => {
 describe('createProforma keeps the catalogue item on each line', () => {
   it('stores itemId for this business\'s items only, so the stock moves and the rule applies on conversion', async () => {
     const svc: any = new (SalesService as any)();
-    const prisma: any = { item: { findMany: jest.fn().mockResolvedValue([{ id: 'item-a' }]) }, sale: { create: jest.fn().mockImplementation(async ({ data }: any) => ({ id: 'p1', ...data })) }, business: { findUnique: jest.fn() } };
+    const prisma: any = { auditLog: { findMany: jest.fn().mockResolvedValue([]) }, item: { findMany: jest.fn().mockResolvedValue([{ id: 'item-a' }]) }, sale: { create: jest.fn().mockImplementation(async ({ data }: any) => ({ id: 'p1', ...data })) }, business: { findUnique: jest.fn() } };
     Object.assign(svc, { prisma });
     await svc.createProforma({ businessId: 'biz-1', customerName: 'X', items: [{ itemId: 'item-a', name: 'Amoxicillin', quantity: 1, unitPriceCents: 100 }, { itemId: 'other-biz', name: 'Foreign', quantity: 1, unitPriceCents: 100 }, { name: 'Free text', quantity: 1, unitPriceCents: 100 }] });
     const lines = prisma.sale.create.mock.calls[0][0].data.items.create;

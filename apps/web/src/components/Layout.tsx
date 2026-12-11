@@ -470,16 +470,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     if (!isLocked) return;
     function handleKey(e: KeyboardEvent) {
       if (e.key >= '0' && e.key <= '9') {
-        setLockPin((p) => {
-          if (p.length >= 6) return p;
-          const next = p + e.key;
-          // Pass next directly to avoid stale-closure issue with `lockPin` state
-          if (next.length >= 4) setTimeout(() => void handleUnlock(next), 0);
-          return next;
-        });
+        if (lockPin.length >= 6) return;
+        const next = lockPin + e.key;
+        setLockPin(next);
+        // A PIN is 4 to 6 digits, so only the sixth can be known to be the last; shorter ones need Enter or Unlock.
+        if (next.length === 6) void handleUnlock(next);
       } else if (e.key === 'Backspace') {
         setLockPin((p) => p.slice(0, -1));
-      } else if (e.key === 'Enter') {
+      } else if (e.key === 'Enter' && lockPin.length >= 4) {
+        e.preventDefault(); // otherwise Enter also presses whichever pad key still has the focus
         void handleUnlock();
       } else if (e.key === 'Escape' || e.key === 'Delete') {
         setLockPin('');
@@ -489,7 +488,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLocked]);
+  }, [isLocked, lockPin]);
 
   const userRole = user?.role ?? '';
 
@@ -616,7 +615,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   else if (lockPin.length < 6) {
                     const next = lockPin + k.toString();
                     setLockPin(next);
-                    if (next.length >= 4) void handleUnlock(next);
+                    if (next.length === 6) void handleUnlock(next);
                   }
                 }}
                 className={`h-12 rounded-xl font-semibold text-base transition-all duration-100 active:scale-90 ${

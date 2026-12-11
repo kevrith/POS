@@ -595,6 +595,12 @@ Non-negotiable data rules:
   Stock received without batch records still sells (the part batches cannot cover is unbatched).
   Because batch counts now fall on sale, the nightly expiry job writes off only units that are really
   left; before, it wrote off units already sold and pushed stock negative.
+- **One item per name, one holder per barcode** (`items/item-identity.ts`, case and spacing ignored; names per store, barcodes
+  across the business). Older duplicates are merged by `items/item-merge.service.ts`: `GET /items/duplicates`,
+  `POST /items/merge/preview`, `POST /items/merge` (owner and manager), all in one transaction on the transaction client.
+  **A new column that holds an item id must be added to `items/item-refs.ts`** (move it, or say why not), or
+  `item-refs.spec.ts` fails. The merge writes an `ITEM_MERGE` audit entry, which `items/merged-items.ts` reads so that a
+  till still sending the removed id is recorded against the kept item. No migration.
 - **`offlineId` (UUID)** on every offline-creatable record. The service layer
   deduplicates on it, so a replayed mobile/desktop request is a no-op instead of a
   duplicate sale, order or payment.

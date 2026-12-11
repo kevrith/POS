@@ -17,6 +17,7 @@ function build() {
     },
     orderItem: { create: jest.fn().mockImplementation(async ({ data }: any) => ({ id: `line-${data.itemId}`, ...data })) },
     item: { findMany: jest.fn().mockResolvedValue([{ id: 'i1', name: 'Pilau', retailPriceCents: 35_000 }]) },
+    auditLog: { findMany: jest.fn().mockResolvedValue([]) },
     kOT: { count: jest.fn().mockResolvedValue(0), updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
     table: { findUnique: jest.fn(), update: jest.fn().mockResolvedValue({}), delete: jest.fn(), count: jest.fn() },
     hotelRoom: { findUnique: jest.fn(), update: jest.fn().mockResolvedValue({}), delete: jest.fn() },
@@ -44,6 +45,14 @@ describe('order line pricing', () => {
     expect(data.name).toBe('Pilau');
     expect(data.unitPriceCents).toBe(35_000);
     expect(data.totalCents).toBe(70_000);
+  });
+
+  it('takes an order for a merged-away item as the item that was kept', async () => {
+    const { prisma, service } = build();
+    prisma.auditLog.findMany.mockImplementation(async ({ where }: any) =>
+      (where.entityId.in.includes('old') ? [{ entityId: 'old', after: JSON.stringify({ mergedInto: 'i1' }) }] : []));
+    await service.addOrderItems('o1', [{ itemId: 'old', quantity: 1 }], BIZ);
+    expect(prisma.orderItem.create.mock.calls[0][0].data.itemId).toBe('i1');
   });
 
   it('looks the menu up within the caller\'s business only', async () => {

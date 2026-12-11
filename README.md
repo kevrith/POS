@@ -412,6 +412,10 @@ The tag builds all four APKs and keeps them on a release page of their own
 newest build. A manual workflow run with the version box empty only refreshes
 `mobile-latest`.
 
+Each app file on `mobile-latest` has a `<name>.version.json` beside it (written by the same
+workflow, from that app's own `app.json`). From 1.4.0 the apps read it to tell the user that a
+newer app exists, and **Check for updates** asks it before looking for a small over-the-air update.
+
 `scripts/bump-mobile-version.mjs <version> [app]` sets **only** `version` in
 `app.json`. `versionCode` and the iOS `buildNumber` are owned by EAS
 (`appVersionSource: "remote"` with `autoIncrement`) and are deliberately absent from

@@ -460,6 +460,25 @@ jobs:
           fi
           echo "$found" | xargs gh release upload mobile-latest --repo kevrith/POS --clobber
 
+      # Each app file gets a small file saying which version it is: installed apps read their own to learn that a newer
+      # app exists. They go up after the app files, and only for apps this run built, so an app is never announced before
+      # its file is there, and one that failed to build keeps the version it last published. The number comes from that
+      # app's own app.json, because the bump script can set one app at a time.
+      - name: Say which version each app file is
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          declare -A APP_OF=( [kastra-pos-cashier]=mobile-pos [kastra-order-customer]=mobile-customer [kastra-driver]=mobile-driver [kastra-agent]=mobile-agent )
+          mkdir -p version-files
+          for apk in $(find downloaded-apks -name '*.apk'); do
+            name=$(basename "$apk" .apk)
+            app="${APP_OF[$name]:?unknown app file $name}"
+            version=$(node -p "require('./apps/$app/app.json').expo.version")
+            printf '{"version":"%s"}\n' "$version" > "version-files/$name.version.json"
+          done
+          gh release upload mobile-latest version-files/*.version.json --repo kevrith/POS --clobber
+
       - name: Refresh the release notes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

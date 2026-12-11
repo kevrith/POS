@@ -5,15 +5,21 @@ import { Colors } from '../../constants/theme';
 import { useAuthStore } from '../../stores/auth';
 import { canManage, canSeeFinance } from '../../lib/roles';
 import { SyncBanner } from '../../components/SyncBanner';
+import { useSalesQueueStatus } from '../../lib/useOfflineSync';
+import { NewVersionBanner } from '../../components/NewVersionBanner';
 
 export default function TabsLayout() {
   const role = useAuthStore((s) => s.user?.role);
+  // The sync bar sits right under the version strip when it shows, so the strip must not paint over it.
+  const { pending, rejected } = useSalesQueueStatus();
+  const syncBarShowing = pending > 0 || rejected.length > 0;
   // ACCOUNTANT is not a manager but still needs the money tiles (expenses, day
   // close); the Manage screen itself filters the grid down for them.
   const showManage = canManage(role) || canSeeFinance(role);
 
   return (
     <View style={{ flex: 1 }}>
+    <NewVersionBanner overlap={!syncBarShowing} />
     <SyncBanner />
     <Tabs
       screenOptions={{

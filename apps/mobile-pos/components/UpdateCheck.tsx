@@ -1,33 +1,48 @@
-import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, Linking, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
 import { useState } from 'react';
 import { Colors } from '../constants/theme';
-import { checkForAppUpdate, updateErrorMessage } from '../lib/appUpdates';
+import { updateErrorMessage } from '../lib/appUpdates';
+import { APP_VERSION } from '../lib/buildInfo';
+import { APK_NAME } from '../lib/appRelease';
+import { apkUrl, checkFromButton, fetchLatestVersion } from '../lib/newVersion';
 
 type State =
   | { kind: 'idle' }
   | { kind: 'busy'; step: 'checking' | 'downloading' }
   | { kind: 'message'; text: string; tone: 'ok' | 'error' }
+  | { kind: 'new-version'; version: string }
   | { kind: 'ready' };
 
-/** A "Check for updates" row for the About / Profile screen. Downloads quietly, then asks to restart. */
+/**
+ * A "Check for updates" row for the About / Profile screen. It looks for a newer app first (an APK to download and
+ * install), then for a small update, which it downloads quietly before asking to restart.
+ */
 export default function UpdateCheck() {
   const [state, setState] = useState<State>({ kind: 'idle' });
 
   async function run() {
     setState({ kind: 'busy', step: 'checking' });
     try {
-      // checkForAppUpdate checks first and downloads only when there is something new.
-      const outcome = await checkForAppUpdate({
-        isEnabled: Updates.isEnabled,
-        checkForUpdateAsync: () => Updates.checkForUpdateAsync(),
-        fetchUpdateAsync: async () => {
-          setState({ kind: 'busy', step: 'downloading' });
-          return Updates.fetchUpdateAsync();
+      // A small update is checked first-hand only when no newer app exists, and downloaded only when there is one.
+      const outcome = await checkFromButton({
+        running: APP_VERSION,
+        latest: () => fetchLatestVersion(APK_NAME),
+        updates: {
+          isEnabled: Updates.isEnabled,
+          checkForUpdateAsync: () => Updates.checkForUpdateAsync(),
+          fetchUpdateAsync: async () => {
+            setState({ kind: 'busy', step: 'downloading' });
+            return Updates.fetchUpdateAsync();
+          },
         },
       });
-      if (outcome.kind === 'downloaded') setState({ kind: 'ready' });
+      if (outcome.kind === 'new-version') setState({ kind: 'new-version', version: outcome.version });
+      else if (outcome.kind === 'downloaded') setState({ kind: 'ready' });
+      else if (outcome.kind === 'could-not-check') {
+        setState({ kind: 'message', text: 'Could not check for a newer version. Check your internet connection and try again.', tone: 'error' });
+      }
       else if (outcome.kind === 'up-to-date') setState({ kind: 'message', text: 'You have the latest version.', tone: 'ok' });
       else setState({ kind: 'message', text: 'Updates are not available in a development build.', tone: 'error' });
     } catch (e) {
@@ -38,7 +53,20 @@ export default function UpdateCheck() {
   const busy = state.kind === 'busy';
   return (
     <View style={s.wrap}>
-      {state.kind === 'ready' ? (
+      {state.kind === 'new-version' ? (
+        <>
+          <Text style={[s.msg, { color: Colors.success, marginTop: 0, marginBottom: 8 }]}>Version {state.version} is available.</Text>
+          <TouchableOpacity
+            style={s.btn}
+            onPress={() => void Linking.openURL(apkUrl(APK_NAME)).catch(() => undefined)}
+            accessibilityRole="button"
+            accessibilityLabel={`Download version ${state.version}`}
+          >
+            <Ionicons name="download-outline" size={20} color="#FFF" />
+            <Text style={s.btnText}>Download</Text>
+          </TouchableOpacity>
+        </>
+      ) : state.kind === 'ready' ? (
         <TouchableOpacity
           style={s.btn}
           onPress={() => void Updates.reloadAsync()}

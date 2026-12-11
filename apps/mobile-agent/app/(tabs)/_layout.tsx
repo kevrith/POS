@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../stores/auth';
 import { SyncBanner } from '../../components/SyncBanner';
+import { NewVersionBanner } from '../../components/NewVersionBanner';
 import { Colors } from '../../constants/theme';
 
 export default function TabsLayout() {
@@ -13,7 +14,8 @@ export default function TabsLayout() {
   // the individual tab screens are plain Views and must NOT inset top again.
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: Colors.background }}>
-      {/* Sync banner pinned at the top; shows only when actions are queued */}
+      {/* The new-version strip, then the sync banner, pinned at the top; each shows only when it has something to say */}
+      <NewVersionBanner padTop={false} />
       <SyncBanner />
       <Tabs
         screenOptions={{

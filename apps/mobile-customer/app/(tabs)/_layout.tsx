@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useCartStore } from '../../stores/cart';
 import { Colors } from '../../constants/theme';
 import { View, Text, StyleSheet } from 'react-native';
+import { NewVersionBanner } from '../../components/NewVersionBanner';
 
 function CartBadge() {
   const totalItems = useCartStore((s) => s.totalItems());
@@ -16,6 +17,8 @@ function CartBadge() {
 
 export default function TabsLayout() {
   return (
+    <View style={{ flex: 1 }}>
+    <NewVersionBanner />
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -91,6 +94,7 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    </View>
   );
 }
 

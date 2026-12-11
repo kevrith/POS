@@ -1,9 +1,13 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { View } from 'react-native';
 import { Colors } from '../../constants/theme';
+import { NewVersionBanner } from '../../components/NewVersionBanner';
 
 export default function TabsLayout() {
   return (
+    <View style={{ flex: 1 }}>
+    <NewVersionBanner />
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -67,5 +71,6 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    </View>
   );
 }

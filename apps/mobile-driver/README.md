@@ -86,6 +86,15 @@ development build" in `expo start` / Expo Go. Updates are JavaScript only and re
 **same app version** (`runtimeVersion` follows `expo.version`); native changes need a new APK. Publish
 one with `eas update --branch <channel>` (channels `preview` / `production` in `eas.json`).
 
+A newer **app file** (APK) is announced by `components/NewVersionBanner.tsx`: a strip on the tab screens
+(never over payment, checkout or a delivery) with **Download** and **Later** (hidden until the next day).
+It reads `<apk-name>.version.json` next to the APK on the `mobile-latest` release, which the release
+workflow writes for each app it built, and compares it with `APP_VERSION`. Rules in `lib/newVersion.ts`;
+the file name is `lib/appRelease.ts`. The button asks the same file first, then the small-update check, and
+says "up to date" only when the version was really read. `lib/newVersion.ts`, `lib/appUpdates.ts` and both
+components are identical in all four apps; `__tests__/updateFiles.test.ts` (in mobile-pos) fails if they drift.
+Phones on a version before 1.4.0 have none of this and update by downloading the APK once.
+
 
 ---
 

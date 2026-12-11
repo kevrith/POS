@@ -882,6 +882,15 @@ standard thermal printers. The receipt is laid out to fit the paper you choose. 
 Bluetooth or Wi-Fi you can switch on **Print automatically** so each sale prints the
 moment it completes. Use **Print test receipt** to check the setup.
 
+**Updating an app.** From version 1.4.0, an app that is out of date says so when you open it:
+a bar at the top reads "KASTRA POS 1.5.0 is available". Tap **Download**, open the file when
+your phone has fetched it, and tap **Install**; it installs over the old app. Let any sales
+waiting to sync go through first. **Later** hides the bar until tomorrow. **Check for
+updates** in Settings (or Account or Profile) looks for a newer app first, then for small fixes
+that need no download. If your phone has no signal it says it could not check, which is not the
+same as being up to date. Phones on an older version than 1.4.0 are updated by downloading the
+new file once from the website.
+
 ---
 
 # Running the shop

@@ -388,6 +388,7 @@ model Sale {
   voidRecords        VoidRecord[]
 
   @@index([businessId, storeId, status])
+  @@index([businessId, createdAt])
   @@index([receiptNumber])
   @@index([offlineId])
 }
@@ -644,6 +645,7 @@ model Payment {
   sale        Sale     @relation(fields: [saleId], references: [id])
 
   @@index([saleId])
+  @@index([createdAt])
 }
 
 model VoidRecord {

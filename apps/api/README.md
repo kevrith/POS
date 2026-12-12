@@ -506,6 +506,14 @@ npx prisma validate --schema ../../prisma/schema.prisma
 
 History is consolidated onto the base migration `20260314000000_init`.
 
+**Keep polled reads light (Supabase "Disk IO Budget" warning, 2026-12).** The web Dashboard and Reports pages
+re-read sales by date range every minute, from every open tab. `reports/sales` loads every sale in the range with all
+its items and payments, so screens that only need totals call `GET /reports/sales-overview` instead (same `summary`,
+`?recent=N` returns only the newest N sales, `0` none; no items, no payments). Any column a list or report filters by
+date needs an index: `Sale(businessId, createdAt)` and `Payment(createdAt)` were missing
+(migration `20261212000000_report_date_indexes`). On the live database create them first with
+`CREATE INDEX CONCURRENTLY IF NOT EXISTS` and the same names, so writes are not blocked.
+
 Non-negotiable data rules:
 
 - **Money in integer cents.** Never a float, never a Decimal-as-string round trip.

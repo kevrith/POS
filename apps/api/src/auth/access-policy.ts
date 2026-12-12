@@ -116,6 +116,7 @@ export const ACCESS_RULES: readonly AccessRule[] = [
   r('POST', '/reports/z-report', FLOOR_ACC),
   // The web dashboard loads today's sales for every role.
   r('GET', '/reports/sales', FLOOR_ACC),
+  r('GET', '/reports/sales-overview', FLOOR_ACC),
   r('GET', '/reports/pdf/sale/:id', FLOOR_ACC),
   r('GET', '/reports/pdf/customer-statement/:id', FLOOR_ACC),
   r('GET', '/reports/pdf/field-order-invoice/:id', FLOOR_ACC),

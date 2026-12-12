@@ -583,7 +583,7 @@ export default function ReportsPage() {
     queryFn: () => api.get<SalesSummary>(`/reports/sales?${baseQs}`),
     enabled: !!businessId,
     staleTime: 0,                   // always consider stale → refetch on focus/nav
-    refetchInterval: 10_000,        // poll every 10 s while tab is open
+    refetchInterval: 60_000,        // poll every minute while tab is open (10 s kept the database busy)
     refetchIntervalInBackground: false,
   });
 
@@ -650,7 +650,7 @@ export default function ReportsPage() {
     queryFn: () => api.get<PaymentMethod[]>(`/reports/payment-methods?${baseQs}`),
     enabled: !!businessId,
     staleTime: 0,
-    refetchInterval: 10_000,
+    refetchInterval: 60_000,
     refetchIntervalInBackground: false,
   });
 
@@ -659,7 +659,7 @@ export default function ReportsPage() {
     queryFn: () => api.get<VatReport>(`/reports/vat?${taxQs}`),
     enabled: !!businessId && (tab === 'tax' || tab === 'overview'),
     staleTime: 0,
-    refetchInterval: 10_000,
+    refetchInterval: 60_000,
     refetchIntervalInBackground: false,
   });
 
@@ -674,7 +674,7 @@ export default function ReportsPage() {
     queryFn: () => api.get<ProfitLoss>(`/reports/profit-loss?${taxQs}`),
     enabled: !!businessId && (tab === 'pl' || tab === 'overview'),
     staleTime: 0,
-    refetchInterval: 30_000,
+    refetchInterval: 60_000,
     refetchIntervalInBackground: false,
   });
 
@@ -686,7 +686,7 @@ export default function ReportsPage() {
       ),
     enabled: !!businessId && tab === 'inventory' && stockViewMode === 'live',
     staleTime: 0,                   // always consider stale → refetch on focus/nav
-    refetchInterval: 15_000,        // poll every 15 s while tab is open
+    refetchInterval: 60_000,        // poll every minute while tab is open
     refetchIntervalInBackground: false,
   });
 

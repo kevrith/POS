@@ -87,6 +87,7 @@ describe('legitimate client calls still work', () => {
       expect(can(role, 'POST', '/cash-drawer/open')).toBe(true);
       expect(can(role, 'GET', '/reports/x-report')).toBe(true);
       expect(can(role, 'GET', '/reports/sales')).toBe(true);
+      expect(can(role, 'GET', '/reports/sales-overview?businessId=b1&recent=8')).toBe(true);
       expect(can(role, 'POST', '/hr/time-entries/clock-in')).toBe(true);
       expect(can(role, 'POST', '/hr/leave')).toBe(true);
       expect(can(role, 'POST', '/hospitality/orders')).toBe(true);

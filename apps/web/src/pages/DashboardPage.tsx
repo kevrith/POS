@@ -167,7 +167,7 @@ function SalesDashboard() {
   const { data: today, isLoading, refetch } = useQuery<SalesReport>({
     queryKey: ['dashboard-month', businessId, storeId, monthStart],
     queryFn: () =>
-      api.get(`/reports/sales?businessId=${businessId}&storeId=${storeId}&startDate=${monthStart}&endDate=${monthEnd}`),
+      api.get(`/reports/sales-overview?businessId=${businessId}&storeId=${storeId}&startDate=${monthStart}&endDate=${monthEnd}&recent=8`),
     enabled: !!businessId,
     refetchInterval: 60000,
   });
@@ -181,14 +181,14 @@ function SalesDashboard() {
   const { data: yesterday } = useQuery<SalesReport>({
     queryKey: ['dashboard-prev-month', businessId, storeId, prevMonthStart],
     queryFn: () =>
-      api.get(`/reports/sales?businessId=${businessId}&storeId=${storeId}&startDate=${prevMonthStart}&endDate=${prevMonthEnd}`),
+      api.get(`/reports/sales-overview?businessId=${businessId}&storeId=${storeId}&startDate=${prevMonthStart}&endDate=${prevMonthEnd}&recent=0`),
     enabled: !!businessId,
   });
 
   const { data: todayData } = useQuery<SalesReport>({
     queryKey: ['dashboard-today', businessId, storeId, todayStart],
     queryFn: () =>
-      api.get(`/reports/sales?businessId=${businessId}&storeId=${storeId}&startDate=${todayStart}&endDate=${todayEnd}`),
+      api.get(`/reports/sales-overview?businessId=${businessId}&storeId=${storeId}&startDate=${todayStart}&endDate=${todayEnd}`),
     enabled: !!businessId,
     refetchInterval: 60000,
   });

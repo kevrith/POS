@@ -78,6 +78,46 @@ export class ReportsService {
     };
   }
 
+  /**
+   * The same totals as salesReport, from narrow rows only: no line items, no payments, and only the few columns the tax
+   * repair needs. The Dashboard polls this every minute, and salesReport (every sale in the range with all its items and
+   * payments) is what filled the database's disk-I/O budget. `recent` returns just the newest N sales, 0 none, and
+   * leaves the totals counting every sale in the range.
+   */
+  async salesOverview(businessId: string, storeId?: string, startDate?: Date, endDate?: Date, recent?: number) {
+    const where: any = { businessId, status: { in: ['PAID', 'AMENDED'] } };
+    if (storeId) where.storeId = storeId;
+    if (startDate || endDate) {
+      where.createdAt = {
+        ...(startDate && { gte: startDate }),
+        ...(endDate && { lte: endDate }),
+      };
+    }
+
+    const rows = await this.prisma.sale.findMany({
+      where,
+      select: {
+        id: true, receiptNumber: true, totalCents: true, createdAt: true, cashierId: true, status: true,
+        vatCents: true, subtotalCents: true, discountCents: true, taxClassified: true, totCents: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const shown = recent === undefined ? rows : rows.slice(0, Math.max(0, recent));
+    return {
+      sales: shown.map((s) => ({
+        id: s.id, receiptNumber: s.receiptNumber, totalCents: s.totalCents, createdAt: s.createdAt,
+        cashierId: s.cashierId, status: s.status,
+      })),
+      summary: {
+        totalSales: rows.length,
+        totalRevenueCents: rows.reduce((sum, s) => sum + (s.totalCents || 0), 0),
+        totalVatCents: rows.reduce((sum, s) => sum + recalcVat(s.vatCents, s.subtotalCents, s.discountCents, s.taxClassified), 0),
+        totalTotCents: rows.reduce((sum, s) => sum + recalcTot(s.totCents, s.subtotalCents, s.discountCents), 0),
+      },
+    };
+  }
+
   async paymentMethodBreakdown(businessId: string, storeId?: string, startDate?: Date, endDate?: Date) {
     const where: any = { sale: { businessId, status: { in: ['PAID', 'AMENDED'] } } };
     if (storeId) where.sale.storeId = storeId;

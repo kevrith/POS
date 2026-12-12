@@ -28,6 +28,25 @@ export class ReportsController {
     );
   }
 
+  /** Sales totals without the sales themselves (the Dashboard's poll): ?recent=N returns only the newest N, 0 none. */
+  @Get('sales-overview')
+  async salesOverview(
+    @Query('businessId') businessId: string,
+    @Query('storeId') storeId?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('recent') recent?: string,
+  ) {
+    const n = recent === undefined || recent === '' ? undefined : parseInt(recent, 10);
+    return this.reports.salesOverview(
+      businessId,
+      storeId,
+      startDate ? new Date(startDate) : undefined,
+      endDate ? new Date(endDate) : undefined,
+      n !== undefined && Number.isFinite(n) ? n : undefined,
+    );
+  }
+
   @Get('payment-methods')
   async paymentMethodBreakdown(
     @Query('businessId') businessId: string,

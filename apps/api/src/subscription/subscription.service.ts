@@ -3,17 +3,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { AffiliateService } from '../affiliate/affiliate.service';
 import { createHmac, randomBytes } from 'node:crypto';
-import { normalizeTier, planDisplayName } from '@pos/shared';
+import { normalizeTier, planDisplayName, PLAN_PRICE_KES, SubscriptionTier } from '@pos/shared';
 import { frontendUrl } from '../common/app-urls';
 
 // Labels come from @pos/shared so the API, the web app and the admin console all
 // spell a tier the same way. Only price and the Paystack plan code live here.
 export const PLANS = {
-  FREE:       { name: planDisplayName('FREE'),       amountKES: 0,     paystackPlanCode: '' },
-  STARTER:    { name: planDisplayName('STARTER'),    amountKES: 999,   paystackPlanCode: process.env.PAYSTACK_STARTER_PLAN    ?? '' },
-  GROWTH:     { name: planDisplayName('GROWTH'),     amountKES: 2499,  paystackPlanCode: process.env.PAYSTACK_GROWTH_PLAN     ?? '' },
-  PRO:        { name: planDisplayName('PRO'),        amountKES: 4999,  paystackPlanCode: process.env.PAYSTACK_PRO_PLAN        ?? '' },
-  ENTERPRISE: { name: planDisplayName('ENTERPRISE'), amountKES: 14999, paystackPlanCode: process.env.PAYSTACK_ENTERPRISE_PLAN ?? '' },
+  FREE:       { name: planDisplayName('FREE'),       amountKES: PLAN_PRICE_KES[SubscriptionTier.FREE],     paystackPlanCode: '' },
+  STARTER:    { name: planDisplayName('STARTER'),    amountKES: PLAN_PRICE_KES[SubscriptionTier.STARTER],   paystackPlanCode: process.env.PAYSTACK_STARTER_PLAN    ?? '' },
+  GROWTH:     { name: planDisplayName('GROWTH'),     amountKES: PLAN_PRICE_KES[SubscriptionTier.GROWTH],  paystackPlanCode: process.env.PAYSTACK_GROWTH_PLAN     ?? '' },
+  PRO:        { name: planDisplayName('PRO'),        amountKES: PLAN_PRICE_KES[SubscriptionTier.PRO],  paystackPlanCode: process.env.PAYSTACK_PRO_PLAN        ?? '' },
+  ENTERPRISE: { name: planDisplayName('ENTERPRISE'), amountKES: PLAN_PRICE_KES[SubscriptionTier.ENTERPRISE], paystackPlanCode: process.env.PAYSTACK_ENTERPRISE_PLAN ?? '' },
 };
 
 @Injectable()

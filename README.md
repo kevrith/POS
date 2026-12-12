@@ -246,10 +246,18 @@ sidebar filtering and page-level gates.
 | Plan | KES/mo | Stores | Users | Unlocks (examples) |
 |---|---:|---:|---:|---|
 | Free | 0 | 1 | 1 | POS, inventory, customers, sales list, cash drawer |
-| Starter | 999 | 1 | 8 | Reports, batches, settings, receipt customization |
-| Growth | 2,499 | 2 | 15 | Hospitality, KDS, pharmacy, delivery, suppliers, promotions, gift cards |
-| Pro | 4,999 | 5 | 30 | Multi-store transfers, owner dashboard, HR/payroll, ledger, API keys |
-| Enterprise | 14,999 | ∞ | ∞ | Field sales, delivery routes, hotel, channel manager, forecasting, franchise |
+| Starter | 500 | 1 | 8 | Reports, batches, settings, receipt customization |
+| Growth | 1,000 | 2 | 15 | Hospitality, KDS, pharmacy, delivery, suppliers, promotions, gift cards |
+| Pro | 2,500 | 5 | 30 | Multi-store transfers, owner dashboard, HR/payroll, ledger, API keys |
+| Enterprise | 7,500 | ∞ | ∞ | Field sales, delivery routes, hotel, channel manager, forecasting, franchise |
+
+Prices live in one place, `PLAN_PRICE_KES` in [packages/shared/src/pricing.ts](packages/shared/src/pricing.ts);
+the API, web till and admin console read it, and `apps/api/src/subscription/pricing.spec.ts` fails if the
+landing page, this table or the user guide drift. A year costs ten months. **Free allows 100 sales a month**
+(`FREE_MONTHLY_SALES_LIMIT`, counted per Nairobi calendar month): the sale that reaches 100 goes through, the
+next one is refused with `403 FREE_LIMIT_REACHED`. Paystack fixes the amount per plan code, so after a price
+change create new plan codes and update the `PAYSTACK_*_PLAN` variables; subscribers on the old codes keep
+their old price until moved.
 
 Gating is **two layers**, and a paid feature needs both:
 

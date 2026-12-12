@@ -7,7 +7,7 @@ import { DbBackupService } from '../backup/db-backup.service';
 import * as bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
 import { randomBytes } from 'crypto';
-import { normalizeTier, planDisplayName } from '@pos/shared';
+import { normalizeTier, planDisplayName, PLAN_PRICE_KES, SubscriptionTier } from '@pos/shared';
 import { jwtSecret } from '../common/jwt-secret';
 
 /**
@@ -32,13 +32,13 @@ function withDerivedPlanName<T extends { subscriptionTier?: string; planName?: s
   };
 }
 
-// Plan pricing (KES cents / month) — 5-tier
+// Plan pricing (KES cents / month) — from the shared price list
 const PLAN_PRICE: Record<string, number> = {
-  FREE:       0,
-  STARTER:    99900,
-  GROWTH:     249900,
-  PRO:        499900,
-  ENTERPRISE: 1499900,
+  FREE:       PLAN_PRICE_KES[SubscriptionTier.FREE] * 100,
+  STARTER:    PLAN_PRICE_KES[SubscriptionTier.STARTER] * 100,
+  GROWTH:     PLAN_PRICE_KES[SubscriptionTier.GROWTH] * 100,
+  PRO:        PLAN_PRICE_KES[SubscriptionTier.PRO] * 100,
+  ENTERPRISE: PLAN_PRICE_KES[SubscriptionTier.ENTERPRISE] * 100,
   TRIAL:      0,
 };
 
@@ -146,10 +146,10 @@ export class SuperAdminService {
 
     // MRR from paying businesses only.
     const estimatedMRRCents =
-      starterCount * 99900 +
-      growthCount  * 249900 +
-      proCount     * 499900 +
-      enterpriseCount * 1499900;
+      starterCount * PLAN_PRICE.STARTER +
+      growthCount  * PLAN_PRICE.GROWTH +
+      proCount     * PLAN_PRICE.PRO +
+      enterpriseCount * PLAN_PRICE.ENTERPRISE;
 
     return {
       totalBusinesses,

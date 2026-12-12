@@ -38,3 +38,15 @@ export function nairobiDaysBetween(from: Date, to: Date): number {
   const b = Date.parse(`${nairobiDay(to)}T00:00:00Z`);
   return Math.round((b - a) / 86_400_000);
 }
+
+/**
+ * The Nairobi calendar month an instant falls in: from midnight on the 1st up to (not including) midnight on the
+ * 1st of the next month. The server's own clock zone is not used, so UTC hosting counts the same month as a till
+ * in Nairobi.
+ */
+export function nairobiMonthRange(instant: Date): { start: Date; end: Date } {
+  const [year, month] = nairobiDay(instant).split('-').map(Number);
+  const first = (y: number, m: number) => nairobiDayStart(`${y}-${String(m).padStart(2, '0')}-01`);
+  const next = month === 12 ? first(year + 1, 1) : first(year, month + 1);
+  return { start: first(year, month), end: next };
+}

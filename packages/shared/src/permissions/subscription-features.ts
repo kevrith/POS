@@ -10,6 +10,9 @@ export enum SubscriptionTier {
   ENTERPRISE = 'ENTERPRISE',
 }
 
+/** Sales a Free business can ring up in a calendar month (Nairobi). Defined here so the tier table can use it. */
+export const FREE_MONTHLY_SALES_LIMIT = 100;
+
 export enum Feature {
   // Core POS
   POS = 'POS',
@@ -97,7 +100,7 @@ type TierFeatures = Record<Feature, FeatureLimit>;
 
 export const TIER_FEATURES: Record<SubscriptionTier, TierFeatures> = {
   [SubscriptionTier.FREE]: {
-    [Feature.POS]: { enabled: true, limit: 200, description: '200 transactions/month' },
+    [Feature.POS]: { enabled: true, limit: FREE_MONTHLY_SALES_LIMIT, description: `${FREE_MONTHLY_SALES_LIMIT} transactions/month` },
     [Feature.CASH_DRAWER]: { enabled: true },
     [Feature.CUSTOMERS]: { enabled: true },
     [Feature.INVENTORY]: { enabled: true },

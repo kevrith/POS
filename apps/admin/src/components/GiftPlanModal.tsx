@@ -18,7 +18,7 @@ const TIERS = ['FREE', 'STARTER', 'GROWTH', 'PRO', 'ENTERPRISE'] as const;
 
 /** Monthly list price, shown so the operator sees what is being waived. */
 const TIER_PRICE_KES: Record<string, number> = {
-  FREE: 0, STARTER: 999, GROWTH: 2499, PRO: 4999, ENTERPRISE: 14999,
+  FREE: 0, STARTER: 500, GROWTH: 1000, PRO: 2500, ENTERPRISE: 7500,
 };
 
 export interface GiftPlanModalProps {

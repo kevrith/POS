@@ -7,16 +7,17 @@ import type { AuthUser } from '../stores/auth';
 import { Eye, EyeOff, Delete, ChevronLeft, Building2, Sparkles, Fingerprint, Settings } from 'lucide-react';
 import { explainBiometricError, isBiometricAvailable } from '../lib/biometric';
 import { setToken } from '../lib/api';
+import { planPriceLabel } from '../lib/featureGates';
 import { reconfigureThisComputer } from '../lib/desktopServer';
 import { describeConnection, googleSignInAvailable } from '../lib/desktopSetup';
 import { useDesktopMode, useDesktopSetup } from '../lib/useLocalServer';
 
 const PLAN_LABELS: Record<string, { label: string; color: string; price: string }> = {
   FREE:       { label: 'Free',       color: 'bg-green-500',   price: 'KES 0/mo' },
-  STARTER:    { label: 'Starter',    color: 'bg-emerald-500', price: 'KES 999/mo' },
-  GROWTH:     { label: 'Growth',     color: 'bg-cyan-500',    price: 'KES 2,499/mo' },
-  PRO:        { label: 'Pro',        color: 'bg-blue-600',    price: 'KES 4,999/mo' },
-  ENTERPRISE: { label: 'Enterprise', color: 'bg-purple-600',  price: 'KES 14,999/mo' },
+  STARTER:    { label: 'Starter',    color: 'bg-emerald-500', price: planPriceLabel('STARTER') },
+  GROWTH:     { label: 'Growth',     color: 'bg-cyan-500',    price: planPriceLabel('GROWTH') },
+  PRO:        { label: 'Pro',        color: 'bg-blue-600',    price: planPriceLabel('PRO') },
+  ENTERPRISE: { label: 'Enterprise', color: 'bg-purple-600',  price: planPriceLabel('ENTERPRISE') },
   LIFETIME:   { label: 'Lifetime',   color: 'bg-amber-500',   price: 'Pay once' },
 };
 

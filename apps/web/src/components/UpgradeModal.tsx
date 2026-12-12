@@ -1,5 +1,5 @@
 import { X, Zap, Check } from 'lucide-react';
-import { SubscriptionTier } from '@pos/shared';
+import { SubscriptionTier, PLAN_PRICE_KES, annualPriceKES, FREE_MONTHLY_SALES_LIMIT } from '@pos/shared';
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -9,17 +9,13 @@ interface UpgradeModalProps {
   currentTier: SubscriptionTier;
 }
 
-const TIER_PRICES: Record<SubscriptionTier, { monthly: number; annual: number }> = {
-  [SubscriptionTier.FREE]: { monthly: 0, annual: 0 },
-  [SubscriptionTier.STARTER]: { monthly: 999, annual: 9990 },
-  [SubscriptionTier.GROWTH]: { monthly: 2499, annual: 24990 },
-  [SubscriptionTier.PRO]: { monthly: 4999, annual: 49990 },
-  [SubscriptionTier.ENTERPRISE]: { monthly: 14999, annual: 149990 },
-};
+const TIER_PRICES: Record<SubscriptionTier, { monthly: number; annual: number }> = Object.fromEntries(
+  Object.values(SubscriptionTier).map((t) => [t, { monthly: PLAN_PRICE_KES[t], annual: annualPriceKES(t) }]),
+) as Record<SubscriptionTier, { monthly: number; annual: number }>;
 
 const TIER_BENEFITS: Record<SubscriptionTier, string[]> = {
   [SubscriptionTier.FREE]: [
-    '200 transactions/month',
+    `${FREE_MONTHLY_SALES_LIMIT} sales/month`,
     '1 store, 1 user',
     'Basic POS (cash only)',
     'Inventory management',

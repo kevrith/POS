@@ -58,9 +58,8 @@ function makeDeps(prismaOverrides: Partial<ReturnType<typeof makePrisma>> = {}) 
   const push = { sendToBusinessRoles: jest.fn().mockResolvedValue(undefined), sendToUser: jest.fn().mockResolvedValue(undefined) };
   const events = { emitToStore: jest.fn(), emitSaleCreated: jest.fn() };
   const loyalty = { earnPoints: jest.fn().mockResolvedValue({ points: 0, balance: 0 }) };
-  const subscriptionLimits = { checkMonthlyTransactionLimit: jest.fn().mockResolvedValue({ allowed: true }) };
 
-  return { prisma, inventory, audit, auth, webhooks, etims, notifications, push, events, loyalty, subscriptionLimits };
+  return { prisma, inventory, audit, auth, webhooks, etims, notifications, push, events, loyalty };
 }
 
 function makeService(overrides: Partial<ReturnType<typeof makeDeps>> = {}) {
@@ -76,7 +75,6 @@ function makeService(overrides: Partial<ReturnType<typeof makeDeps>> = {}) {
     deps.push,
     deps.events,
     deps.loyalty,
-    deps.subscriptionLimits,
   ) as SalesService & { _deps: typeof deps };
 }
 

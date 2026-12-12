@@ -5,6 +5,8 @@
  * Plan hierarchy:  FREE  <  STARTER  <  GROWTH  <  PRO  <  ENTERPRISE
  */
 
+import { PLAN_PRICE_KES } from '@pos/shared';
+
 export type Plan = 'FREE' | 'STARTER' | 'GROWTH' | 'PRO' | 'ENTERPRISE';
 
 export const PLAN_RANK: Record<Plan, number> = {
@@ -23,13 +25,13 @@ export const PLAN_LABELS: Record<Plan, string> = {
   ENTERPRISE: 'Enterprise',
 };
 
-export const PLAN_PRICES_KES: Record<Plan, number> = {
-  FREE:       0,
-  STARTER:    999,
-  GROWTH:     2499,
-  PRO:        4999,
-  ENTERPRISE: 14999,
-};
+/** Monthly price per plan, from the one shared price list. */
+export const PLAN_PRICES_KES: Record<Plan, number> = { ...PLAN_PRICE_KES };
+
+/** 'KES 1,000/mo' - the label the plan pickers show. */
+export function planPriceLabel(plan: Plan): string {
+  return `KES ${PLAN_PRICES_KES[plan].toLocaleString('en-US')}/mo`;
+}
 
 export const PLAN_LIMITS: Record<Plan, { stores: number; users: number }> = {
   FREE:       { stores: 1, users: 1 },
@@ -57,13 +59,13 @@ export const FEATURE_PLANS: Record<string, Plan> = {
   // (Not a route: the key is checked by SettingsPage. A trial gets every feature, like everything else here.)
   'biometric':    'PRO',
 
-  // ── STARTER (KES 999/mo) ─────────────────────────────────────────────────
+  // ── STARTER (see PLAN_PRICE_KES) ─────────────────────────────────────────────────
   'batch':                  'STARTER',
   'reports':                'STARTER',
   'settings':               'STARTER',
   'receipt-customization':  'STARTER',
 
-  // ── GROWTH (KES 2,499/mo) ────────────────────────────────────────────────
+  // ── GROWTH (see PLAN_PRICE_KES) ────────────────────────────────────────────────
   'hospitality':          'GROWTH',
   'kds':                  'GROWTH',
   'layaway':              'GROWTH',
@@ -92,7 +94,7 @@ export const FEATURE_PLANS: Record<string, Plan> = {
   'promotions':           'GROWTH',
   'gift-cards':           'GROWTH',
 
-  // ── PRO (KES 4,999/mo) ───────────────────────────────────────────────────
+  // ── PRO (see PLAN_PRICE_KES) ───────────────────────────────────────────────────
   'transfers':            'PRO',
   'owner-dashboard':      'PRO',
   'expenses':             'PRO',
@@ -106,7 +108,7 @@ export const FEATURE_PLANS: Record<string, Plan> = {
   'api-keys':             'PRO',
   'scheduled-reports':    'PRO',
 
-  // ── ENTERPRISE (KES 14,999/mo) ───────────────────────────────────────────
+  // ── ENTERPRISE (see PLAN_PRICE_KES) ───────────────────────────────────────────
   'agent':            'ENTERPRISE',
   'field-orders':     'ENTERPRISE',
   'delivery-routes':  'ENTERPRISE',

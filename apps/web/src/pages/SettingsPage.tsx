@@ -45,7 +45,8 @@ import {
   Wallet, Puzzle, Headphones, MessageCircle, Settings as SettingsIcon,
 } from 'lucide-react';
 import { UserRole, OPTIONAL_MODULES, OPTIONAL_MODULE_LABELS, moduleIncludedByMode, parseEnabledModules, type OptionalModule } from '@pos/shared';
-import { hasFeature } from '../lib/featureGates';
+import { hasFeature, planPriceLabel } from '../lib/featureGates';
+import { askForRating, setAskForRating } from '../lib/ratingPrompt';
 import { explainBiometricError } from '../lib/biometric';
 import { onlineStoreLink } from '../lib/storeLink';
 import { inDesktopApp } from '../lib/desktopServer';
@@ -592,6 +593,14 @@ export default function SettingsPage() {
     const next = !autoLogoutAfterSale;
     localStorage.setItem('pos-auto-logout-sale', String(next));
     setAutoLogoutAfterSale(next);
+  }
+
+  // ─── Ask customers to rate after a sale (off by default) ─────────────────
+  const [askRating, setAskRating] = useState(() => askForRating());
+  function toggleAskRating() {
+    const next = !askRating;
+    setAskForRating(next);
+    setAskRating(next);
   }
 
   // ─── Multi-currency ────────────────────────────────────────────────────────
@@ -1872,6 +1881,13 @@ export default function SettingsPage() {
               </div>
               <Switch label="Auto-logout after sale" checked={autoLogoutAfterSale} onChange={() => toggleAutoLogoutAfterSale()} />
             </div>
+            <div className="flex items-center justify-between pt-2 border-t dark:border-gray-600">
+              <div>
+                <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Ask customers to rate after a sale</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Shows a 0 to 10 rating question after each sale on this device. Off by default.</p>
+              </div>
+              <Switch label="Ask customers to rate after a sale" checked={askRating} onChange={() => toggleAskRating()} />
+            </div>
           </div>
 
           {/* ── Receipt Format Preferences ──────────────────────────────────── */}
@@ -2625,25 +2641,25 @@ export default function SettingsPage() {
           {
             tier: 'STARTER',
             label: 'Starter',
-            price: 'KES 999/mo',
+            price: planPriceLabel('STARTER'),
             features: ['1 store', '8 users', 'Full POS + M-Pesa', 'KRA eTIMS', 'Full reports', 'Offline + PWA'],
           },
           {
             tier: 'GROWTH',
             label: 'Growth',
-            price: 'KES 2,499/mo',
+            price: planPriceLabel('GROWTH'),
             features: ['2 stores', '15 users', 'Hospitality (tables/KOT)', 'Suppliers & POs', 'Promotions & gift cards', 'WhatsApp & SMS receipts'],
           },
           {
             tier: 'PRO',
             label: 'Pro',
-            price: 'KES 4,999/mo',
+            price: planPriceLabel('PRO'),
             features: ['5 stores', '30 users', 'Full HR + Kenya payroll', 'Bank reconciliation', 'Webhooks & API keys', 'Budget & expense approvals'],
           },
           {
             tier: 'ENTERPRISE',
             label: 'Enterprise',
-            price: 'KES 14,999/mo',
+            price: planPriceLabel('ENTERPRISE'),
             features: ['Unlimited stores & users', 'Field sales & agents', 'Hotel management', 'Franchise network', 'AI forecasting', 'Accounting integrations'],
           },
         ];

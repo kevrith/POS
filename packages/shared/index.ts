@@ -181,6 +181,8 @@ export enum NegativeStockPolicy {
 // ─── SUBSCRIPTION FEATURES ──────────────────────────────────
 
 export * from './src/permissions/subscription-features';
+export { PLAN_PRICE_KES, ANNUAL_MONTHS_CHARGED, annualPriceKES, FREE_LIMIT_WARNING_AT, freeSalesState } from './src/pricing';
+export type { FreeSalesState } from './src/pricing';
 
 // ─── PERMISSIONS ─────────────────────────────────────────────
 

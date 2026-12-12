@@ -803,7 +803,7 @@ export default function BusinessesPage() {
                       </td>
                       <td style={{ padding: '0.875rem 1.25rem' }}>
                         {(() => {
-                          const PLAN_PRICE: Record<string, number> = { FREE: 0, STARTER: 999, GROWTH: 2499, PRO: 4999, ENTERPRISE: 14999, TRIAL: 0 };
+                          const PLAN_PRICE: Record<string, number> = { FREE: 0, STARTER: 500, GROWTH: 1000, PRO: 2500, ENTERPRISE: 7500, TRIAL: 0 };
                           const tier = b.subscriptionTier ?? b.planName ?? 'TRIAL';
                           const months = Math.max(1, Math.round((Date.now() - new Date(b.createdAt).getTime()) / (30 * 86400000)));
                           const ltv = months * (PLAN_PRICE[tier] ?? 0);

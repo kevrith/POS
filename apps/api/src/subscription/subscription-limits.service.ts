@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { SubscriptionTier, Feature, getFeatureLimit } from '@pos/shared';
+import { SubscriptionTier, FREE_MONTHLY_SALES_LIMIT } from '@pos/shared';
+import { nairobiMonthRange } from '../common/dates';
 
 interface LimitCheckResult {
   allowed: boolean;
@@ -80,51 +81,6 @@ export class SubscriptionLimitsService {
   }
 
   /**
-   * Check if FREE tier business has exceeded monthly transaction limit
-   */
-  async checkMonthlyTransactionLimit(businessId: string): Promise<LimitCheckResult> {
-    const business = await this.prisma.business.findUnique({
-      where: { id: businessId },
-      select: { subscriptionTier: true },
-    });
-
-    if (!business) {
-      throw new BadRequestException('Business not found');
-    }
-
-    const tier = (business.subscriptionTier ?? 'FREE') as SubscriptionTier;
-
-    // Only FREE tier has transaction limits
-    if (tier !== SubscriptionTier.FREE) {
-      return { allowed: true, current: 0, limit: null };
-    }
-
-    const limit = getFeatureLimit(tier, Feature.POS) ?? 200;
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-
-    const current = await this.prisma.sale.count({
-      where: {
-        businessId,
-        createdAt: { gte: monthStart, lt: monthEnd },
-        status: { not: 'VOIDED' },
-      },
-    });
-
-    if (current >= limit) {
-      return {
-        allowed: false,
-        current,
-        limit,
-        message: `Your FREE plan allows ${limit} transactions per month. You've used ${current}. Upgrade to STARTER for unlimited transactions.`,
-      };
-    }
-
-    return { allowed: true, current, limit };
-  }
-
-  /**
    * Get usage stats for a business (for dashboard display)
    */
   async getUsageStats(businessId: string) {
@@ -148,9 +104,7 @@ export class SubscriptionLimitsService {
     let monthlyTxLimit: number | null = null;
 
     if (tier === SubscriptionTier.FREE) {
-      const now = new Date();
-      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-      const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      const { start: monthStart, end: monthEnd } = nairobiMonthRange(new Date());
 
       monthlyTxCount = await this.prisma.sale.count({
         where: {
@@ -159,7 +113,7 @@ export class SubscriptionLimitsService {
           status: { not: 'VOIDED' },
         },
       });
-      monthlyTxLimit = getFeatureLimit(tier, Feature.POS) ?? 200;
+      monthlyTxLimit = FREE_MONTHLY_SALES_LIMIT;
     }
 
     return {

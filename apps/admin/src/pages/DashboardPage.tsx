@@ -229,10 +229,10 @@ export default function DashboardPage() {
   const proCount     = planBreakdown.PRO        ?? 0;
   const entCount     = planBreakdown.ENTERPRISE ?? 0;
   const mrrCents     = stats?.estimatedMRRCents ?? 0;
-  const starterShare = mrrCents > 0 ? (starterCount *  99900) / mrrCents * 100 : 0;
-  const growthShare  = mrrCents > 0 ? (growthCount  * 249900) / mrrCents * 100 : 0;
-  const proShare     = mrrCents > 0 ? (proCount     * 499900) / mrrCents * 100 : 0;
-  const entShare     = mrrCents > 0 ? (entCount     * 1499900) / mrrCents * 100 : 0;
+  const starterShare = mrrCents > 0 ? (starterCount *  50000) / mrrCents * 100 : 0;
+  const growthShare  = mrrCents > 0 ? (growthCount  * 100000) / mrrCents * 100 : 0;
+  const proShare     = mrrCents > 0 ? (proCount     * 250000) / mrrCents * 100 : 0;
+  const entShare     = mrrCents > 0 ? (entCount     * 750000) / mrrCents * 100 : 0;
 
   return (
     <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -327,10 +327,10 @@ export default function DashboardPage() {
 
           {/* Legend rows */}
           {[
-            { label: 'Enterprise', count: entCount,    price: 1499900, color: C.purple },
-            { label: 'Pro',        count: proCount,    price: 499900,  color: C.blue },
-            { label: 'Growth',     count: growthCount, price: 249900,  color: C.accentText },
-            { label: 'Starter',    count: starterCount, price: 99900,  color: C.textMuted },
+            { label: 'Enterprise', count: entCount,    price: 750000,  color: C.purple },
+            { label: 'Pro',        count: proCount,    price: 250000,  color: C.blue },
+            { label: 'Growth',     count: growthCount, price: 100000,  color: C.accentText },
+            { label: 'Starter',    count: starterCount, price: 50000,  color: C.textMuted },
             { label: 'Free',       count: freeCount,   price: 0,       color: C.green },
           ].map(p => {
             const contribution = (p.count * p.price / 100);

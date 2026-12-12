@@ -11,9 +11,8 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PushService } from '../push/push.service';
 import { EventsGateway } from '../events/events.gateway';
 import { LoyaltyService } from '../loyalty/loyalty.service';
-import { SubscriptionLimitsService } from '../subscription/subscription-limits.service';
 import { LedgerService } from '../ledger/ledger.service';
-import { SaleType, SaleStatus, InventoryMovementType, calculateTOT, calculateServiceCharge, normalizeTier, SubscriptionTier, computeTaxes, taxClassOf, type TaxClass } from '@pos/shared';
+import { SaleType, SaleStatus, InventoryMovementType, calculateTOT, calculateServiceCharge, normalizeTier, SubscriptionTier, FREE_MONTHLY_SALES_LIMIT, PLAN_PRICE_KES, computeTaxes, taxClassOf, type TaxClass } from '@pos/shared';
 import { v4 as uuidv4 } from 'uuid';
 import { hasTooManyDecimals, roundQty } from '../common/quantity';
 import { intInRange, oneOf } from '../common/validate';
@@ -24,6 +23,7 @@ import { ROOM_CHARGE_FOLIO_TYPE } from '../common/folio';
 import { CLINICAL_APPROVER_ROLES, CLINICAL_SELF_APPROVE } from '../prescriptions/clinical-roles';
 import { assertRestrictedAllowed, loadRestricted, restrictedItems, type RestrictedApproval, type RestrictedItem } from './restricted-sale';
 import { redirectMerged } from '../items/merged-items';
+import { nairobiMonthRange } from '../common/dates';
 
 /** How a customer may settle a credit sale. */
 const CREDIT_SETTLEMENT_METHODS = ['CASH', 'MPESA', 'CARD', 'BANK'] as const;
@@ -119,7 +119,6 @@ export class SalesService {
     private push: PushService,
     private events: EventsGateway,
     private loyalty: LoyaltyService,
-    private subscriptionLimits: SubscriptionLimitsService,
     private ledger: LedgerService,
   ) {}
 
@@ -241,12 +240,6 @@ export class SalesService {
       throw new BadRequestException('A credit sale needs a registered customer, so there is someone to collect from');
     }
 
-    // ── Check transaction limit (FREE tier only) ──
-    const txLimitCheck = await this.subscriptionLimits.checkMonthlyTransactionLimit(businessId);
-    if (!txLimitCheck.allowed) {
-      throw new BadRequestException(txLimitCheck.message);
-    }
-
     // ── Pre-flight checks (outside transaction to avoid SQLite lock contention) ──
     const store = await this.prisma.store.findUnique({
       where: { id: dto.storeId },
@@ -260,29 +253,33 @@ export class SalesService {
     // A till that has not refreshed may still name an item that has since been merged into another.
     if (!dto.orderId) dto = { ...dto, items: await redirectMerged(this.prisma, businessId, dto.items) };
 
-    // FREE tier: count transactions this calendar month
+    // FREE tier: a hard monthly limit. The sale that reaches it still goes through; the next one is refused here,
+    // before a receipt number is used or anything is written.
     let monthlyTxCount: number | null = null;
-    const FREE_TX_LIMIT = 200;
     // Gate on the tier ALONE. This used to also fire when planName was 'Free',
     // and planName is a display label that drifts from the tier — an account
     // gifted ENTERPRISE keeps the label it had. The OR meant a paying Enterprise
     // business got the free-tier transaction counter and the upgrade prompt that
-    // comes with it, at 200 sales a month.
+    // comes with it.
     if (normalizeTier(store.business.subscriptionTier) === SubscriptionTier.FREE) {
-      const now = new Date();
-      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-      const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      const { start, end } = nairobiMonthRange(new Date());
       const existingCount = await this.prisma.sale.count({
         where: {
           businessId,
-          createdAt: { gte: monthStart, lt: monthEnd },
+          createdAt: { gte: start, lt: end },
           status: { not: 'VOIDED' },
         },
       });
+      if (existingCount >= FREE_MONTHLY_SALES_LIMIT) {
+        throw new ForbiddenException({
+          statusCode: 403,
+          code: 'FREE_LIMIT_REACHED',
+          limit: FREE_MONTHLY_SALES_LIMIT,
+          message: `Free plan limit reached (${FREE_MONTHLY_SALES_LIMIT} sales this month). Upgrade to Starter for KES ${PLAN_PRICE_KES[SubscriptionTier.STARTER].toLocaleString('en-KE')} a month to keep selling.`,
+        });
+      }
       // This sale will push the count to existingCount + 1
       monthlyTxCount = existingCount + 1;
-      // At limit: allow the current sale to complete but signal the frontend to show upgrade modal
-      // (sale already in progress — hard blocking mid-transaction is bad UX)
     }
 
     // ── Paying an order: the order IS the bill ────────────────────────────────
@@ -632,7 +629,7 @@ export class SalesService {
       itemIds: dto.items.map(i => i.itemId),
     });
 
-    return { ...sale, pointsEarned, loyaltyBalance, monthlyTxCount, freeTxLimit: monthlyTxCount !== null ? FREE_TX_LIMIT : null };
+    return { ...sale, pointsEarned, loyaltyBalance, monthlyTxCount, freeTxLimit: monthlyTxCount !== null ? FREE_MONTHLY_SALES_LIMIT : null };
   }
 
   /**

@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { computeTaxes } from '@pos/shared';
+import { computeTaxes, FREE_MONTHLY_SALES_LIMIT, PLAN_PRICE_KES, freeSalesState } from '@pos/shared';
+import { askForRating } from '../lib/ratingPrompt';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -532,6 +533,10 @@ export default function POSPage() {
       if (err instanceof ApiError && err.code === 'RESTRICTED_SALE') {
         const found = (Array.isArray(err.details) ? err.details : []) as Array<{ name: string; controlled: boolean }>;
         setRestrictedAsk({ medicines: found.map((d) => d.name), controlled: found.some((d) => d.controlled) });
+      } else if (err instanceof ApiError && err.code === 'FREE_LIMIT_REACHED') {
+        // The server refused the sale: the month's free sales are used up. Show the upgrade offer, not a bare error.
+        setFreeTxCount(FREE_MONTHLY_SALES_LIMIT);
+        setShowFreeLimitModal(true);
       } else if (restrictedApproval.current) {
         // The approval was refused (a wrong PIN, a missing reason): say so while the form is still open.
         toast.error(err.message);
@@ -656,7 +661,7 @@ export default function POSPage() {
       setAgeConfirmed(false);
       setShowPayment(false);
       if (localStorage.getItem('pos-auto-logout-sale') === 'true') setPendingAutoLogout(true);
-      setShowNPS(true);
+      if (askForRating()) setShowNPS(true);
       void qc.invalidateQueries({ queryKey: ['items'] });
     },
   });
@@ -900,14 +905,14 @@ export default function POSPage() {
       {/* Free tier transaction usage banner */}
       {freeTxCount !== null && (
         <div className={`fixed top-0 left-0 right-[224px] lg:right-[256px] xl:right-[288px] 2xl:right-[320px] z-30 flex items-center justify-between gap-3 px-4 py-1.5 text-xs font-semibold ${
-          freeTxCount >= 200 ? 'bg-red-700 text-white' :
-          freeTxCount >= 160 ? 'bg-amber-600 text-white' :
+          freeSalesState(freeTxCount) === 'reached' ? 'bg-red-700 text-white' :
+          freeSalesState(freeTxCount) === 'low' ? 'bg-amber-600 text-white' :
                                'bg-slate-700 text-slate-200'
         }`}>
           <span>
-            Free plan: {freeTxCount}/200 transactions used this month
-            {freeTxCount >= 160 && freeTxCount < 200 && ' — running low'}
-            {freeTxCount >= 200 && ' — limit reached, upgrade to continue'}
+            Free plan: {freeTxCount}/{FREE_MONTHLY_SALES_LIMIT} sales used this month
+            {freeSalesState(freeTxCount) === 'low' && ' — running low'}
+            {freeSalesState(freeTxCount) === 'reached' && ' — limit reached, upgrade to keep selling'}
           </span>
           <button onClick={() => setShowFreeLimitModal(true)} className="underline underline-offset-2 whitespace-nowrap hover:opacity-80">
             Upgrade to Starter →
@@ -922,23 +927,23 @@ export default function POSPage() {
             <Rocket className="w-12 h-12 text-blue-400 mx-auto mb-4" aria-hidden="true" />
             <h2 className="text-xl font-bold text-white mb-2">You've reached your free limit</h2>
             <p className="text-slate-400 text-sm mb-2">
-              Your business has completed <span className="text-white font-semibold">200 transactions</span> this month — the maximum on the Free plan.
+              Your business has made <span className="text-white font-semibold">{FREE_MONTHLY_SALES_LIMIT} sales</span> this month — the most the Free plan allows. New sales are paused until the 1st, or until you upgrade.
             </p>
             <p className="text-slate-400 text-sm mb-6">
-              Upgrade to <span className="text-white font-semibold">Starter at KES 999/month</span> for unlimited transactions, M-Pesa payments, KRA eTIMS compliance, full reports, and more.
+              Upgrade to <span className="text-white font-semibold">Starter at KES {PLAN_PRICE_KES.STARTER.toLocaleString('en-US')}/month</span> for unlimited sales, M-Pesa payments, KRA eTIMS compliance, full reports, and more.
             </p>
             <div className="flex flex-col gap-3">
               <a
                 href="/settings?tab=subscription"
                 className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-colors"
               >
-                Upgrade Now — KES 999/month
+                Upgrade Now — KES {PLAN_PRICE_KES.STARTER.toLocaleString('en-US')}/month
               </a>
               <button
                 onClick={() => setShowFreeLimitModal(false)}
                 className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition-colors"
               >
-                Continue (this month's sales are saved)
+                Close (this month's sales are saved)
               </button>
             </div>
           </div>

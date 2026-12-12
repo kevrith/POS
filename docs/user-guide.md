@@ -915,14 +915,17 @@ new file once from the website.
 | Plan | KES/month | Stores | Users |
 |---|---:|---:|---:|
 | **Free** | 0 | 1 | 1 |
-| **Starter** | 999 | 1 | 8 |
-| **Growth** | 2,499 | 2 | 15 |
-| **Pro** | 4,999 | 5 | 30 |
-| **Enterprise** | 14,999 | Unlimited | Unlimited |
+| **Starter** | 500 | 1 | 8 |
+| **Growth** | 1,000 | 2 | 15 |
+| **Pro** | 2,500 | 5 | 30 |
+| **Enterprise** | 7,500 | Unlimited | Unlimited |
 
 Roughly what each adds:
 
-- **Free** — the till, stock, customers, sales list, cash drawer
+- **Free** — the till, stock, customers, sales list, cash drawer. Up to 100 sales a month
+  (counted from the 1st, Nairobi time). The till warns you at 80. After the 100th sale new
+  sales are paused until the 1st or until you upgrade; reports, stock and customers stay open
+- **Paying yearly** costs ten months for twelve
 - **Starter** — reports, batch tracking, receipt customisation
 - **Growth** — restaurant and bar, kitchen screen, pharmacy, delivery, suppliers,
   promotions, gift cards, stocktake
